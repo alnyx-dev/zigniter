@@ -1,0 +1,44 @@
+# Zig build cache and artifacts
+.zig-cache/
+zig-out/
+
+# Local launcher data and downloaded Minecraft assets
+.zigniter-data/
+
+# Compiled binaries and debug symbols
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+*.lib
+*.a
+*.o
+*.obj
+*.ilk
+*.exp
+
+# Temporary and editor files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+zigniter-all.txt
+make-all.ps1
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Zig coverage output
+*.gcda
+*.gcno
+
+# Local environment files
+.env
+.env.*
+!.env.example

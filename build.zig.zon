@@ -1,0 +1,13 @@
+.{
+    .name = .zigniter,
+    .version = "0.4.0",
+    .fingerprint = 0xc6385a3e7626d817,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "include",
+        "src",
+    },
+}
