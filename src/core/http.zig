@@ -845,7 +845,8 @@ fn writeFileAtomicInternal(
         if (private_mode and @import("builtin").os.tag != .windows and
             std.mem.eql(u8, std.Io.Dir.path.basename(dir), "accounts"))
         {
-            var accounts_dir = try cwd.openDir(io, dir, .{});
+            // On Linux, opening without iteration can return an O_PATH handle that fchmod rejects.
+            const accounts_dir = try cwd.openDir(io, dir, .{ .iterate = true });
             defer accounts_dir.close(io);
             try accounts_dir.setPermissions(io, .fromMode(0o700));
         }
