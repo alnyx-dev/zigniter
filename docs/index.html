@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <script>document.documentElement.classList.add("js")</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 aria-hidden=%22true%22%3E%3Cpath d=%22M16 2 28 9 16 16 4 9Z%22 fill=%22%23ffd98a%22/%3E%3Cpath d=%22M4 9 16 16V30L4 23Z%22 fill=%22%23f5a524%22/%3E%3Cpath d=%22M28 9 16 16V30L28 23Z%22 fill=%22%23c27406%22/%3E%3Cpath d=%22M18 15.5 11.5 22.5H15.5L13.5 28 20.5 20H16.5Z%22 fill=%22%23fff6e0%22/%3E%3C/svg%3E" />
+  <title>Zigniter 0.5.0 — Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1411; --bg-elev: #131c18; --bg-card: #18231e; --bg-code: #0a100d; --bar: #0f1713;
+      --border: rgba(255,255,255,0.08); --border-strong: rgba(255,255,255,0.16);
+      --text: #ebf0ea; --text-muted: #94a59a;
+      --accent: #f5a524; --accent2: #6fcf7f; --accent-ink: #1a1203; --accent-soft: rgba(245,165,36,0.15);
+      --link: #7fd9a0; --chip: rgba(255,255,255,0.07);
+      --cyan: #5ec4b6; --green: #6fcf7f; --yellow: #f5c451; --red: #f27a6c;
+      --thumb: rgba(255,255,255,0.22); --glass: rgba(19,28,24,0.74); --shadow: 0 20px 50px rgba(0,0,0,0.35);
+      --header-h: 64px; --sidebar-w: 264px; --toc-w: 200px;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #eef1ec; --bg-elev: #fbfcfa; --bg-card: #ffffff; --bg-code: #101713; --bar: #16201a;
+      --border: rgba(20,40,28,0.10); --border-strong: rgba(20,40,28,0.20);
+      --text: #14201a; --text-muted: #566358;
+      --accent: #a95a00; --accent2: #2c7f3e; --accent-ink: #ffffff; --accent-soft: rgba(169,90,0,0.10);
+      --link: #1f7a45; --chip: rgba(20,40,28,0.06);
+      --cyan: #0f7f74; --green: #2c7f3e; --yellow: #8f6500; --red: #c23b2e;
+      --thumb: rgba(20,40,28,0.30); --glass: rgba(251,252,250,0.8); --shadow: 0 20px 50px rgba(20,40,28,0.10);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 36px); }
+    body {
+      margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.7; font-size: 15.5px;
+      background: radial-gradient(900px 520px at 85% -8%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 62%),
+                  radial-gradient(700px 420px at -5% 4%, color-mix(in srgb, var(--accent2) 12%, transparent), transparent 60%), var(--bg);
+      background-attachment: fixed; -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+    code { font-family: var(--mono); font-size: 0.86em; background: var(--chip); color: var(--text); padding: 0.14em 0.5em; border-radius: 8px; }
+
+    /* Floating top bar */
+    .topbar {
+      position: sticky; top: 12px; z-index: 50; height: var(--header-h); margin: 12px auto 0;
+      width: calc(100% - 24px); max-width: 1456px; padding: 0 12px 0 20px; gap: 12px;
+      background: var(--glass); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); white-space: nowrap; letter-spacing: -0.02em; }
+    .brand:hover { text-decoration: none; }
+    .brand-logo { width: 34px; height: 34px; display: block; filter: drop-shadow(0 5px 10px color-mix(in srgb, #f5a524 40%, transparent)); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+    .brand-logo svg { width: 100%; height: 100%; display: block; }
+    .brand:hover .brand-logo { transform: rotate(-8deg) scale(1.08); }
+    .badge { font-family: var(--mono); font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .brand .badge { background: var(--accent-soft); color: var(--accent); padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-trigger {
+      display: flex; align-items: center; gap: 8px; background: var(--chip); border: 1px solid transparent;
+      color: var(--text-muted); padding: 9px 14px 9px 18px; border-radius: 999px; cursor: pointer; font-size: 13px;
+      font-family: var(--sans); min-width: 230px; justify-content: space-between; transition: border-color .15s, background .15s;
+    }
+    .search-trigger:hover { border-color: var(--accent); color: var(--text); }
+    .kbd { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); }
+    .ctrl-select, .ctrl-btn {
+      background: var(--chip); color: var(--text); border: 1px solid transparent; border-radius: 999px;
+      padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--sans);
+      display: inline-flex; align-items: center; transition: border-color .15s, background .15s;
+    }
+    .ctrl-select:hover, .ctrl-btn:hover { border-color: var(--accent); text-decoration: none; }
+    .menu-btn { display: none; }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); gap: 32px; max-width: 1480px; margin: 0 auto; padding: 24px 12px 0; }
+
+    .sidebar {
+      position: sticky; top: calc(var(--header-h) + 36px); height: calc(100vh - var(--header-h) - 60px); overflow-y: auto;
+      padding: 18px 12px 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 28px;
+    }
+    .nav-group { margin-bottom: 20px; }
+    .nav-group-title { font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 4px 14px 6px; }
+    .nav-link { display: block; padding: 8px 14px; border-radius: 14px; color: var(--text); opacity: .78; font-size: 13.5px; font-weight: 500; transition: background .15s, opacity .15s; }
+    .nav-link:hover { background: var(--chip); opacity: 1; text-decoration: none; }
+    .nav-link.active { background: var(--accent-soft); color: var(--accent); opacity: 1; font-weight: 700; }
+
+    /* Content */
+    .content { padding: 0 0 96px; min-width: 0; }
+
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 48px; align-items: start; position: relative; overflow: hidden;
+      padding: 56px 48px; margin-bottom: 28px; border: 1px solid var(--border-strong); border-radius: 36px;
+      background: radial-gradient(520px 320px at 100% 0%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%),
+                  radial-gradient(460px 300px at 0% 100%, color-mix(in srgb, var(--accent2) 22%, transparent), transparent 70%), var(--bg-elev);
+      box-shadow: var(--shadow);
+    }
+    .hero > * { grid-column: 1; position: relative; }
+    .hero .badge { justify-self: start; background: var(--chip); padding: 6px 14px; border-radius: 999px; color: var(--text); backdrop-filter: blur(8px); }
+    .hero h1 { margin: 22px 0 18px; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.06; letter-spacing: -0.035em; font-weight: 800; }
+    .hero p { margin: 0 0 30px; color: var(--text-muted); font-size: 17px; max-width: 54ch; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-primary, .btn-secondary {
+      padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 14.5px; display: inline-flex; align-items: center;
+      cursor: pointer; font-family: var(--sans); transition: transform .15s, box-shadow .15s, border-color .15s;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 30%, transparent); }
+    .btn-primary:hover { transform: translateY(-2px); text-decoration: none; }
+    .btn-secondary { background: var(--chip); color: var(--text); border: 1px solid var(--border-strong); }
+    .btn-secondary:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-2px); }
+
+    .hero-term {
+      background: var(--bg-code); border: 1px solid var(--border-strong); border-radius: 24px; margin-top: 32px; overflow: hidden;
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.75; color: #d5d9e6; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    }
+    .term-bar { display: flex; align-items: center; gap: 7px; padding: 12px 18px; background: var(--bar); color: #8d93a8; font-size: 11.5px; }
+    .term-bar::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #f27a6c; box-shadow: 17px 0 0 #f5c451, 34px 0 0 #6fcf7f; margin-right: 38px; }
+    pre.term-body { padding: 16px 20px 10px; white-space: pre-wrap; }
+    .t-prompt { color: #f5a524; } .t-ok { color: #6fcf7f; } .t-dim { color: #7d8398; }
+    .term-progress { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); margin: 6px 20px 20px; overflow: hidden; }
+    .term-progress i { display: block; height: 100%; border-radius: 999px; background: #f5a524; transform-origin: left; animation: fill 2.4s cubic-bezier(.2,.7,.2,1) .4s both; }
+    @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; } }
+
+    section { margin-bottom: 72px; }
+    h2 { font-size: 30px; margin: 0 0 18px; letter-spacing: -0.03em; line-height: 1.2; font-weight: 800; }
+    h2 code { font-size: 0.65em; }
+    h3 { font-size: 19px; margin: 30px 0 12px; letter-spacing: -0.015em; font-weight: 700; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 8px; }
+    li::marker { color: var(--accent); }
+    section > p, section > ul, section > ol { max-width: 74ch; }
+
+    /* Bento features */
+    .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 80px; }
+    .card {
+      grid-column: span 2; padding: 26px 26px 28px; border-radius: 28px; border: 1px solid var(--border);
+      background: linear-gradient(160deg, var(--bg-card), var(--bg-elev)); transition: transform .2s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .card:nth-child(1), .card:nth-child(4) { grid-column: span 4; }
+    .card::before { content: ""; display: block; width: 40px; height: 40px; border-radius: 14px; margin-bottom: 18px; background: var(--accent); }
+    .card:nth-child(2)::before { background: var(--accent2); }
+    .card:nth-child(3)::before { background: #c8693f; }
+    .card:nth-child(4)::before { background: #8fa69a; }
+    .card-title { font-weight: 800; font-size: 17px; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .card p { margin: 0; font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+
+    /* Callouts */
+    .callout {
+      border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent); background: color-mix(in srgb, var(--cyan) 9%, var(--bg-elev));
+      padding: 16px 20px; border-radius: 20px; margin: 18px 0 24px; font-size: 14px; max-width: 80ch;
+    }
+    .callout.warn { border-color: color-mix(in srgb, var(--yellow) 40%, transparent); background: color-mix(in srgb, var(--yellow) 9%, var(--bg-elev)); }
+    .callout.tip { border-color: color-mix(in srgb, var(--green) 40%, transparent); background: color-mix(in srgb, var(--green) 9%, var(--bg-elev)); }
+
+    /* Code */
+    .code-tabs, .code-box { border: 1px solid var(--border-strong); border-radius: 24px; overflow: hidden; margin: 14px 0 26px; background: var(--bg-code); position: relative; box-shadow: var(--shadow); }
+    .tab-bar { display: flex; align-items: center; background: var(--bar); padding: 10px 12px; overflow-x: auto; }
+    .tab-buttons { display: flex; gap: 4px; }
+    .tab-btn { background: transparent; border: 0; color: #98a0b6; padding: 7px 14px; font-size: 12.5px; font-weight: 600; font-family: var(--mono); cursor: pointer; border-radius: 999px; white-space: nowrap; transition: background .15s, color .15s; }
+    .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .tab-btn.active { color: #fff; background: rgba(245,165,36,0.22); color: #ffc766; }
+    .tab-panel { display: none; position: relative; }
+    .tab-panel.active { display: block; }
+    .code-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 10px 20px; background: var(--bar); font-family: var(--mono); font-size: 12px; color: #98a0b6; }
+    pre { margin: 0; padding: 18px 22px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.65; color: #dde1ee; }
+    pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; color: inherit; }
+    .copy-btn { background: rgba(255,255,255,0.08); color: #cfd4e3; border: 0; border-radius: 999px; padding: 5px 13px; font-size: 11.5px; font-weight: 600; font-family: var(--sans); cursor: pointer; transition: background .15s; }
+    .copy-btn:hover { background: rgba(245,165,36,0.35); color: #fff; }
+    .tab-panel .copy-btn { position: absolute; top: 10px; right: 14px; }
+
+    /* Tables */
+    .table-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0 12px; flex-wrap: wrap; }
+    .table-filter { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 10px 18px; font-size: 13px; min-width: 300px; font-family: var(--sans); }
+    .table-filter:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 24px; margin-bottom: 30px; background: var(--bg-elev); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 12px 18px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-card); font-weight: 700; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--accent-soft); }
+    td:first-child > code { background: none; padding: 0; color: var(--accent); font-weight: 600; }
+
+    /* Right TOC */
+    .toc { position: sticky; top: calc(var(--header-h) + 36px); align-self: start; max-height: calc(100vh - var(--header-h) - 60px); overflow-y: auto; padding: 8px 0; font-size: 12.5px; }
+    .toc-title { font-weight: 700; font-size: 12.5px; color: var(--text-muted); margin: 0 0 8px 12px; }
+    .toc a { display: block; padding: 6px 12px; border-radius: 12px; color: var(--text-muted); }
+    .toc a:hover { background: var(--chip); color: var(--text); text-decoration: none; }
+    .toc a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    /* Search modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,8,6,0.62); backdrop-filter: blur(10px); z-index: 100; display: none; align-items: flex-start; justify-content: center; padding-top: 10vh; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(660px, 92vw); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden; }
+    .modal-input-wrap { padding: 16px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+    .modal-input { flex: 1; background: transparent; border: 0; color: var(--text); font-size: 16px; font-family: var(--sans); outline: none; }
+    .modal-results { max-height: 55vh; overflow-y: auto; padding: 10px; }
+    .search-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 14px; color: var(--text); gap: 12px; }
+    .search-item:hover { background: var(--accent-soft); text-decoration: none; }
+    .search-item small { color: var(--text-muted); font-family: var(--mono); }
+
+    /* Icons */
+    .nav-link { display: flex; align-items: center; gap: 10px; }
+    .nav-link::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; opacity: .85; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+    .nav-link[href="#overview"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M16 8l-2 6-6 2 2-6z'/%3E%3C/svg%3E"); }
+    .nav-link[href="#quickstart"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2L4 14h7l-1 8 9-12h-7z'/%3E%3C/svg%3E"); }
+    .nav-link[href="#architecture"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5z'/%3E%3Cpath d='M3 13l9 5 9-5'/%3E%3C/svg%3E"); }
+    .nav-link[href="#cli"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17l6-5-6-5'/%3E%3Cpath d='M12 19h8'/%3E%3C/svg%3E"); }
+    .nav-link[href="#loaders"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z'/%3E%3Cpath d='M3 8l9 5 9-5'/%3E%3Cpath d='M12 13v8'/%3E%3C/svg%3E"); }
+    .nav-link[href="#instances"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+    .nav-link[href="#mrpack"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v4H3z'/%3E%3Cpath d='M5 8v12h14V8'/%3E%3Cpath d='M10 12h4'/%3E%3C/svg%3E"); }
+    .nav-link[href="#modrinth"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E"); }
+    .nav-link[href="#auth"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5z'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+    .nav-link[href="#java"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'/%3E%3Cpath d='M17 10h2a2 2 0 0 1 0 4h-2'/%3E%3Cpath d='M7 2v3M11 2v3'/%3E%3C/svg%3E"); }
+    .nav-link[href="#diagnostics"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-4l-3 9L9 3l-3 9H2'/%3E%3C/svg%3E"); }
+    .nav-link[href="#rpc"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v5H4z'/%3E%3Cpath d='M4 13h16v5H4z'/%3E%3Cpath d='M8 8.5h.01M8 15.5h.01'/%3E%3C/svg%3E"); }
+    .nav-link[href="#bindings"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1'/%3E%3Cpath d='M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1'/%3E%3C/svg%3E"); }
+    .nav-link[href="#c-abi"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6h12v12H6z'/%3E%3Cpath d='M9 9h6v6H9z'/%3E%3Cpath d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/%3E%3C/svg%3E"); }
+    .nav-link[href="#events-errors"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2z'/%3E%3Cpath d='M12 10v5M12 18h.01'/%3E%3C/svg%3E"); }
+    .card:nth-child(1)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1203' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E"); background-size: 22px; background-position: center; background-repeat: no-repeat; }
+    .card:nth-child(2)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1203' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z'/%3E%3Cpath d='M3 8l9 5 9-5'/%3E%3Cpath d='M12 13v8'/%3E%3C/svg%3E"); background-size: 22px; background-position: center; background-repeat: no-repeat; }
+    .card:nth-child(3)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1203' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5z'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); background-size: 22px; background-position: center; background-repeat: no-repeat; }
+    .card:nth-child(4)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1203' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16'/%3E%3C/svg%3E"); background-size: 22px; background-position: center; background-repeat: no-repeat; }
+    .search-trigger::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .search-trigger .search-label { margin-right: auto; }
+    .ctrl-btn svg { width: 16px; height: 16px; }
+
+    html.smooth-js { scroll-behavior: auto; }
+    /* Scrollbar: no track, floating pill thumb */
+    html { scrollbar-width: none; }
+    html::-webkit-scrollbar { display: none; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-thumb { background: var(--thumb); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: padding-box; }
+    @supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } html { scrollbar-width: none; } }
+    .vscroll { position: fixed; top: 0; right: 0; bottom: 0; width: 18px; z-index: 150; }
+    .vscroll-thumb { position: absolute; right: 4px; top: 0; width: 6px; border-radius: 999px; background: var(--thumb); opacity: .55; cursor: grab; transition: opacity .25s, width .15s, right .15s, background .15s; touch-action: none; }
+    .vscroll.active .vscroll-thumb, .vscroll:hover .vscroll-thumb { opacity: 1; }
+    .vscroll:hover .vscroll-thumb { width: 10px; right: 3px; background: color-mix(in srgb, var(--accent) 70%, var(--thumb)); }
+    .vscroll.drag .vscroll-thumb { background: var(--accent); width: 10px; right: 3px; cursor: grabbing; }
+
+    /* Motion */
+    @keyframes riseIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @keyframes dropIn { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-50px, 40px) scale(1.2); } }
+    @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(.9); } 100% { transform: scale(1); } }
+    .topbar { animation: dropIn .7s cubic-bezier(.2,.7,.2,1) both; }
+    .sidebar { animation: fadeIn .9s .2s ease both; }
+    .hero > * { animation: riseIn .9s cubic-bezier(.2,.7,.2,1) both; }
+    .hero > :nth-child(1) { animation-delay: .2s; } .hero > :nth-child(2) { animation-delay: .3s; }
+    .hero > :nth-child(3) { animation-delay: .4s; } .hero > :nth-child(4) { animation-delay: .5s; }
+    .hero > :nth-child(5) { animation-delay: .6s; }
+    .hero::before {
+      content: ""; position: absolute; right: -60px; top: -110px; width: 400px; height: 400px; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%); animation: drift 14s ease-in-out infinite alternate;
+    }
+    .js [data-reveal] { opacity: 0; }
+    .js [data-reveal].in { opacity: 1; animation: riseIn .85s cubic-bezier(.2,.7,.2,1) var(--d, 0s) backwards; }
+    .tab-panel.active { animation: panelIn .35s ease; }
+    .nav-link::before { transition: transform .2s; }
+    .nav-link:hover::before { transform: translateX(3px) scale(1.1); }
+    .btn-primary:active, .btn-secondary:active, .ctrl-btn:active, .dd-btn:active { transform: scale(.96); }
+    .copy-btn:active { animation: pop .3s; }
+    @media (prefers-reduced-motion: reduce) { .js [data-reveal] { opacity: 1; } }
+
+    /* Custom dropdowns */
+    .dd { position: relative; }
+    .dd-btn {
+      display: inline-flex; align-items: center; gap: 8px; background: var(--chip); color: var(--text);
+      border: 1px solid transparent; border-radius: 999px; padding: 9px 12px 9px 16px;
+      font: 600 13px var(--sans); cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .dd-btn:hover, .dd.open .dd-btn { border-color: var(--accent); }
+    .dd-btn svg { width: 14px; height: 14px; opacity: .7; transition: transform .2s; }
+    .dd.open .dd-btn svg { transform: rotate(180deg); }
+    .dd-menu {
+      position: absolute; right: 0; top: calc(100% + 10px); min-width: 100%; width: max-content;
+      max-height: min(60vh, 360px); overflow-y: auto; padding: 6px; z-index: 120;
+      background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45); transform-origin: top right;
+      opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.98);
+      transition: opacity .15s, transform .15s, visibility .15s;
+    }
+    .dd.open .dd-menu { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+    .dd-opt {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; text-align: left;
+      background: none; border: 0; color: var(--text); font: 500 13.5px var(--sans);
+      padding: 9px 12px; border-radius: 14px; cursor: pointer; white-space: nowrap;
+    }
+    .dd-opt:hover, .dd-opt:focus-visible { background: var(--chip); outline: none; }
+    .dd-opt.sel { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .dd-opt svg { width: 14px; height: 14px; opacity: 0; flex: none; }
+    .dd-opt.sel svg { opacity: 1; }
+
+    /* Responsive */
+    @media (min-width: 1000px) {
+      .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+      .hero-term { grid-column: 2; grid-row: 1 / span 4; align-self: center; margin-top: 0; }
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; padding: 16px 12px 0; }
+      .topbar { border-radius: 28px; padding-left: 14px; }
+      .menu-btn { display: inline-flex; }
+      .sidebar { position: fixed; left: -300px; top: calc(var(--header-h) + 24px); height: calc(100vh - var(--header-h) - 40px); width: 272px; z-index: 60; transition: left .25s ease; box-shadow: var(--shadow); }
+      .sidebar.open { left: 12px; }
+      .hero { padding: 32px 24px; border-radius: 28px; }
+      .grid { grid-template-columns: 1fr; }
+      .card, .card:nth-child(1), .card:nth-child(4) { grid-column: auto; }
+      .search-trigger { min-width: auto; }
+      .search-trigger span.search-label { display: none; }
+      .dd[data-for="globalCodeLang"] { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="ctrl-btn menu-btn" id="menuToggle" aria-label="Menu"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h16M4 18h16'/></svg></button>
+    <a href="#overview" class="brand" style="text-decoration:none;">
+      <span class="brand-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9 16 16 4 9Z" fill="#ffd98a"/><path d="M4 9 16 16V30L4 23Z" fill="#f5a524"/><path d="M28 9 16 16V30L28 23Z" fill="#c27406"/><path d="M18 15.5 11.5 22.5H15.5L13.5 28 20.5 20H16.5Z" fill="#fff6e0"/></svg></span>
+      <span>Zigniter</span>
+      <span class="badge">v0.5.0</span>
+    </a>
+  </div>
+
+  <div class="topbar-controls">
+    <button class="search-trigger" id="openSearch" type="button">
+      <span class="search-label" data-i18n="ui.searchPlaceholder">Search docs, CLI, C ABI, RPC...</span>
+      <span class="kbd">Ctrl K</span>
+    </button>
+
+    <select class="ctrl-select" id="globalCodeLang" aria-label="Preferred code language" title="Code language">
+      <option value="cli">CLI</option>
+      <option value="zig">Zig</option>
+      <option value="c">C / C++</option>
+      <option value="python">Python</option>
+      <option value="ts">TypeScript</option>
+      <option value="cs">C#</option>
+      <option value="rpc">JSON-RPC</option>
+    </select>
+
+    <select class="ctrl-select" id="spokenLang" aria-label="Language">
+      <option value="en">EN · English</option>
+      <option value="ru">RU · Русский</option>
+      <option value="zh">ZH · 简体中文</option>
+      <option value="es">ES · Español</option>
+      <option value="de">DE · Deutsch</option>
+      <option value="fr">FR · Français</option>
+      <option value="pt">PT · Português</option>
+      <option value="ja">JA · 日本語</option>
+    </select>
+
+    <button class="ctrl-btn" id="themeToggle" type="button" title="Toggle theme">&#9790;</button>
+    <a class="ctrl-btn" href="https://github.com/alnyx-dev/zigniter" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group">
+      <div class="nav-group-title" data-i18n="nav.gettingStarted">Getting Started</div>
+      <a class="nav-link" href="#overview" data-i18n="nav.overview">Overview</a>
+      <a class="nav-link" href="#quickstart" data-i18n="nav.quickstart">Quickstart &amp; Build</a>
+      <a class="nav-link" href="#architecture" data-i18n="nav.architecture">Architecture &amp; Cache</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title" data-i18n="nav.core">Engine &amp; Features</div>
+      <a class="nav-link" href="#cli" data-i18n="nav.cli">CLI Reference</a>
+      <a class="nav-link" href="#loaders" data-i18n="nav.loaders">Mod Loaders</a>
+      <a class="nav-link" href="#instances" data-i18n="nav.instances">Named Instances</a>
+      <a class="nav-link" href="#mrpack" data-i18n="nav.mrpack">.mrpack Modpacks</a>
+      <a class="nav-link" href="#modrinth" data-i18n="nav.modrinth">Modrinth Catalog &amp; Deps</a>
+      <a class="nav-link" href="#auth" data-i18n="nav.auth">Authentication</a>
+      <a class="nav-link" href="#java" data-i18n="nav.java">Java Runtimes</a>
+      <a class="nav-link" href="#diagnostics" data-i18n="nav.diagnostics">Crash Diagnostics</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title" data-i18n="nav.integration">Embedding &amp; API</div>
+      <a class="nav-link" href="#rpc" data-i18n="nav.rpc">JSON-RPC 2.0 Server</a>
+      <a class="nav-link" href="#bindings" data-i18n="nav.bindings">Language Bindings</a>
+      <a class="nav-link" href="#c-abi" data-i18n="nav.cabi">C ABI Reference</a>
+      <a class="nav-link" href="#events-errors" data-i18n="nav.events">Events &amp; Error Codes</a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="hero" id="overview">
+      <span class="badge">Zig 0.17.1 · C11 ABI · JSON-RPC 2.0 · Zero Dependencies</span>
+      <h1 data-i18n="hero.title">Headless Minecraft: Java Edition Launcher Engine</h1>
+      <p data-i18n="hero.subtitle">
+        Download and verify game files, provision Java runtimes, install Fabric/Quilt/Forge/NeoForge,
+        import .mrpack modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#quickstart" data-i18n="hero.ctaStart">Get Started</a>
+        <a class="btn-secondary" href="#c-abi" data-i18n="hero.ctaApi">C ABI &amp; Bindings</a>
+        <a class="btn-secondary" href="#rpc">JSON-RPC 2.0</a>
+      </div>
+
+      <div class="hero-term" role="img" aria-label="Example CLI session">
+        <div class="term-bar">zigniter</div>
+<pre class="term-body"><span class="t-prompt">$</span> zigniter prepare latest
+<span class="t-dim">stage</span>  Resolving version manifest
+<span class="t-dim">stage</span>  Verifying assets and libraries
+<span class="t-dim">stage</span>  Provisioning Java runtime
+<span class="t-ok">ok</span>     Ready
+
+<span class="t-prompt">$</span> zigniter launch latest --username Steve</pre>
+        <div class="term-progress"><i></i></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title"><span data-i18n="cards.coreTitle">Fast &amp; Verified</span></div>
+        <p data-i18n="cards.coreDesc">Concurrent asset/library downloads with atomic writes and SHA-1 / SHA-256 / SHA-512 verification.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="cards.loadersTitle">Loaders &amp; Modrinth</span></div>
+        <p data-i18n="cards.loadersDesc">Fabric, Quilt, Forge, NeoForge, .mrpack import, Modrinth search &amp; transitive dependency resolver.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="cards.authTitle">Microsoft &amp; Yggdrasil</span></div>
+        <p data-i18n="cards.authDesc">Device Code OAuth2 + Xbox/XSTS + auto-refresh, plus custom Yggdrasil servers via authlib-injector.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="cards.embedTitle">Embed Anywhere</span></div>
+        <p data-i18n="cards.embedDesc">Native Zig module, 35-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.</p>
+      </div>
+    </div>
+
+    <!-- QUICKSTART -->
+    <section id="quickstart">
+      <h2 data-i18n="sec.quickstart">Quickstart &amp; Build</h2>
+      <p data-i18n="txt.quickstartIntro">
+        Build Zigniter with Zig 0.17.1. The default build outputs both the CLI executable and the shared C library in <code>zig-out/</code>.
+      </p>
+
+      <div class="code-box">
+        <div class="code-header">
+          <span>Build &amp; Cross-Compile</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+<pre><code>zig build
+zig build test
+
+# Static C library
+zig build -Dlinkage=static -Doptimize=ReleaseFast
+
+# Cross-compile examples
+zig build -Dtarget=x86_64-windows -Doptimize=ReleaseFast
+zig build -Dtarget=x86_64-linux-gnu -Doptimize=ReleaseFast
+zig build -Dtarget=aarch64-macos -Doptimize=ReleaseFast</code></pre>
+      </div>
+
+      <h3 data-i18n="txt.helloWorld">Prepare, Launch &amp; Import Across All Supported Languages</h3>
+      <div class="code-tabs" data-sync="true">
+        <div class="tab-bar">
+          <div class="tab-buttons">
+            <button class="tab-btn active" data-lang="cli">CLI</button>
+            <button class="tab-btn" data-lang="zig">Zig</button>
+            <button class="tab-btn" data-lang="c">C / C++</button>
+            <button class="tab-btn" data-lang="python">Python</button>
+            <button class="tab-btn" data-lang="ts">TypeScript</button>
+            <button class="tab-btn" data-lang="cs">C#</button>
+            <button class="tab-btn" data-lang="rpc">JSON-RPC</button>
+          </div>
+        </div>
+        <div class="tab-panel active" data-lang="cli"><button class="copy-btn" type="button">Copy</button><pre><code># Prepare &amp; launch vanilla
+zigniter prepare latest
+zigniter launch latest --username Steve --ram 4096
+
+# Install Fabric, create an instance, install Sodium, and launch
+zigniter instance create "Fabric 1.21.1" 1.21.1 --modloader fabric --ram 4096
+zigniter mod install "Fabric 1.21.1" sodium
+zigniter instance launch "Fabric 1.21.1" --offline
+
+# Or import a .mrpack modpack directly
+zigniter mrpack import "Fabulously.Optimized.mrpack" --ram 4096</code></pre></div>
+        <div class="tab-panel" data-lang="zig"><button class="copy-btn" type="button">Copy</button><pre><code>const std = @import("std");
+const zigniter = @import("zigniter");
+
+pub fn main() !void {
+    var gpa: std.heap.DebugAllocator(.{}) = .init;
+    defer _ = gpa.deinit();
+
+    const engine = try zigniter.Engine.init(gpa.allocator(), .{
+        .root_dir = ".zigniter-data",
+    });
+    defer engine.deinit();
+
+    try engine.prepareVersion("1.21.1");
+    const uuid = try zigniter.mojang.offlineUuid(gpa.allocator(), "Steve");
+    defer gpa.allocator().free(uuid);
+
+    try engine.launch(.{
+        .instance_dir = ".zigniter-data/instances/default",
+        .version_id = "1.21.1",
+        .username = "Steve",
+        .uuid = uuid,
+        .ram_mb = 4096,
+    });
+}</code></pre></div>
+        <div class="tab-panel" data-lang="c"><button class="copy-btn" type="button">Copy</button><pre><code>#include "zigniter.h"
+#include &lt;stdio.h&gt;
+
+static void on_event(const ZigniterEvent* ev, void* userdata) {
+    if (ev-&gt;type == ZIGNITER_EVENT_CRASH_REPORT) {
+        fprintf(stderr, "CRASH: %.*s\n", (int)ev-&gt;text_len, ev-&gt;text);
+    } else if (ev-&gt;type == ZIGNITER_EVENT_EXIT) {
+        *(int32_t*)userdata = ev-&gt;code;
+    }
+}
+
+int main(void) {
+    int32_t exit_code = -1;
+    ZigniterConfig cfg = {
+        .root_dir = ".zigniter-data",
+        .on_event = on_event,
+        .userdata = &amp;exit_code,
+    };
+    ZigniterEngine* engine = zigniter_create(&amp;cfg);
+    if (!engine) return 1;
+
+    if (zigniter_prepare_version(engine, "latest") == ZIGNITER_OK) {
+        ZigniterLaunchOptions opts = {
+            .instance_dir = ".zigniter-data/instances/default",
+            .version_id = "latest",
+            .username = "Steve",
+            .ram_mb = 4096,
+        };
+        zigniter_launch(engine, &amp;opts);
+    }
+    zigniter_destroy(engine);
+    return exit_code == 0 ? 0 : 1;
+}</code></pre></div>
+        <div class="tab-panel" data-lang="python"><button class="copy-btn" type="button">Copy</button><pre><code>from zigniter import Engine, EventType
+
+def on_event(ev):
+    if ev.type == EventType.STAGE:
+        print(f"[STAGE] {ev.text}")
+    elif ev.type == EventType.CRASH_REPORT:
+        print(f"[CRASH] {ev.text}")
+
+with Engine(".zigniter-data", on_event=on_event) as eng:
+    loader_ver = eng.install_modloader("fabric", "1.21.1")
+    eng.save_instance({"name": "MyFabric", "version_id": loader_ver, "ram_mb": 4096})
+    eng.modrinth_install({"instance_name": "MyFabric", "project": "sodium"})
+    eng.launch_instance("MyFabric", {"username": "Steve", "offline": True})</code></pre></div>
+        <div class="tab-panel" data-lang="ts"><button class="copy-btn" type="button">Copy</button><pre><code>import { ZigniterClient } from "zigniter";
+
+const client = new ZigniterClient({ rootDir: ".zigniter-data" });
+client.on("progress", (ev) =&gt; console.log(`${ev.current}/${ev.total}: ${ev.text}`));
+client.on("crash_report", (ev) =&gt; console.error("Crash:", JSON.parse(ev.text)));
+
+await client.importMrpack({ mrpack_path: "Fabulously.Optimized.mrpack", ram_mb: 4096 });
+await client.launchInstance("Fabulously Optimized", { username: "Steve", offline: true });
+await client.shutdown();</code></pre></div>
+        <div class="tab-panel" data-lang="cs"><button class="copy-btn" type="button">Copy</button><pre><code>using Zigniter;
+
+using var engine = new ZigniterEngine(".zigniter-data", onEvent: ev =&gt;
+{
+    if (ev.Type == ZigniterEventType.CrashReport)
+        Console.Error.WriteLine($"Crash: {ev.Text}");
+});
+
+string versionId = engine.InstallModloader("fabric", "1.21.1");
+engine.SaveInstanceJson($$"""{"name":"MyFabric","version_id":"{{versionId}}","ram_mb":4096}""");
+engine.ModrinthInstallJson("""{"instance_name":"MyFabric","project":"sodium"}""");
+engine.LaunchInstance("MyFabric", """{"username":"Steve","offline":true}""");</code></pre></div>
+        <div class="tab-panel" data-lang="rpc"><button class="copy-btn" type="button">Copy</button><pre><code>&lt;-- {"jsonrpc":"2.0","id":1,"method":"ping"}
+--&gt; {"jsonrpc":"2.0","id":1,"result":{"pong":true,"version":"0.5.0"}}
+
+&lt;-- {"jsonrpc":"2.0","id":2,"method":"mrpack.import","params":{"mrpack_path":"pack.mrpack","ram_mb":4096}}
+--&gt; {"jsonrpc":"2.0","method":"event","params":{"type":"stage","current":0,"total":0,"code":0,"text":"Reading modpack manifest"}}
+--&gt; {"jsonrpc":"2.0","id":2,"result":{"instance_name":"MyPack","version_id":"fabric-loader-0.16.5-1.21.1","minecraft_version":"1.21.1","loader_kind":"fabric","loader_version":"0.16.5","files_downloaded":42,"files_skipped":0,"overrides_copied":12}}</code></pre></div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <h2 data-i18n="sec.architecture">Architecture &amp; Shared Cache Layout</h2>
+      <p data-i18n="txt.archIntro">
+        Zigniter shares heavy immutable data (assets, libraries, Java runtimes, version JSONs, authlib-injector) inside <code>&lt;root&gt;</code> while keeping each game instance isolated in <code>&lt;root&gt;/instances/&lt;name&gt;/</code>.
+      </p>
+      <div class="code-box">
+        <div class="code-header"><span>Directory Layout &amp; Source Modules</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><code>&lt;root&gt;/                              # Default: .zigniter-data
+├── accounts/&lt;name&gt;.json             # Saved MS/Yggdrasil accounts (0600 on POSIX)
+├── assets/{indexes,objects,virtual} # Content-addressed Minecraft assets
+├── authlib-injector/                # Verified authlib-injector JAR &amp; prefetched ALI cache
+├── instances/&lt;name&gt;/
+│   ├── zigniter.instance.json       # Instance profile
+│   ├── zigniter.mods.json           # Tracked Modrinth mods/resourcepacks/shaders
+│   ├── mods/, config/, saves/       # Isolated instance files
+│   └── crash-reports/, logs/        # Scanned automatically on non-zero exit
+├── libraries/                       # Shared Maven dependencies &amp; natives
+├── runtimes/&lt;component&gt;/            # Managed Mojang / Eclipse Temurin Java runtimes
+└── versions/&lt;id&gt;/                   # Version metadata, client JAR &amp; extracted natives
+
+src/
+├── root.zig                         # Public Zig module
+├── c_api.zig &amp; include/zigniter.h   # C11 ABI + SafeAllocator leak checks
+├── cli/main.zig                     # CLI frontend
+└── core/
+    ├── engine.zig                   # Orchestration, root lock, cancellation, events
+    ├── mojang.zig                   # Manifest v2, inheritance, Maven coords, OS rules
+    ├── http.zig &amp; downloader.zig    # Retries, concurrent downloads, SHA-1/256/512, atomic writes
+    ├── java.zig                     # Mojang &amp; Adoptium provisioning + system Java scan
+    ├── auth.zig                     # Microsoft OAuth2 + Xbox/XSTS + Yggdrasil + ALI
+    ├── runner.zig                   # Classpath, placeholders, JVM flags, log streaming
+    ├── instance.zig                 # Named instance profiles &amp; overrides
+    ├── mrpack.zig                   # Modrinth .mrpack importer
+    ├── modrinth.zig                 # Modrinth v2 catalog &amp; dependency resolver
+    ├── diagnostics.zig              # 128-line LogRing &amp; crash classifier
+    ├── rpc.zig                      # NDJSON JSON-RPC 2.0 server
+    └── modloaders/{fabric,forge}.zig</code></pre>
+      </div>
+    </section>
+
+    <!-- CLI REFERENCE -->
+    <section id="cli">
+      <h2 data-i18n="sec.cli">CLI Reference</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Description</th><th>Key Options</th></tr></thead>
+          <tbody>
+            <tr><td><code>prepare [version]</code></td><td>Download &amp; verify game files + Java (default: <code>latest</code>)</td><td><code>--root &lt;dir&gt;</code></td></tr>
+            <tr><td><code>launch [version]</code></td><td>Prepare (unless <code>--offline</code>) and start Minecraft</td><td><code>--username</code>, <code>--instance</code>, <code>--ram</code>, <code>--java</code>, <code>--width</code>/<code>--height</code>, <code>--jvm-arg</code>, <code>--game-arg</code>, <code>--account</code>, <code>--offline</code></td></tr>
+            <tr><td><code>versions [release|snapshot|all]</code></td><td>List versions from Mojang manifest</td><td><code>--root &lt;dir&gt;</code></td></tr>
+            <tr><td><code>loaders &lt;loader&gt; &lt;mc&gt;</code></td><td>List loader versions (<code>fabric</code>, <code>quilt</code>, <code>forge</code>, <code>neoforge</code>)</td><td><code>--root &lt;dir&gt;</code></td></tr>
+            <tr><td><code>install &lt;loader&gt; &lt;mc&gt;</code></td><td>Install mod loader &amp; print resulting version ID</td><td><code>--loader &lt;ver&gt;</code></td></tr>
+            <tr><td><code>instance create &lt;name&gt; [ver]</code></td><td>Create a named instance (optionally with <code>--modloader</code>)</td><td><code>--modloader</code>, <code>--loader</code>, <code>--ram</code>, <code>--java</code>, <code>--account</code>, <code>--width</code>/<code>--height</code></td></tr>
+            <tr><td><code>instance list|info|delete|launch</code></td><td>Manage or launch saved instances with overrides</td><td><code>--offline</code>, <code>--ram</code>, <code>--java</code>, <code>--jvm-arg</code>, <code>--game-arg</code>, <code>--account</code></td></tr>
+            <tr><td><code>mrpack import &lt;file.mrpack&gt;</code></td><td>Import Modrinth modpack into an instance</td><td><code>--name</code>, <code>--no-optional</code>, <code>--ram</code>, <code>--account</code>, <code>--overwrite</code></td></tr>
+            <tr><td><code>mod search [query]</code></td><td>Search Modrinth catalog</td><td><code>--game</code>, <code>--modloader</code>, <code>--type</code>, <code>--limit &lt;1..100&gt;</code></td></tr>
+            <tr><td><code>mod versions &lt;project&gt;</code></td><td>List compatible project versions on Modrinth</td><td><code>--game</code>, <code>--modloader</code></td></tr>
+            <tr><td><code>mod install &lt;inst&gt; &lt;project&gt;</code></td><td>Install project + transitive dependencies into instance</td><td><code>--version</code>, <code>--type</code>, <code>--game</code>, <code>--modloader</code>, <code>--with-optional</code></td></tr>
+            <tr><td><code>mod list|remove &lt;inst&gt;</code></td><td>List or remove tracked Modrinth items</td><td>Target by project ID or filename</td></tr>
+            <tr><td><code>auth ms|yggdrasil|refresh|list|delete</code></td><td>Authenticate &amp; manage saved accounts</td><td><code>--save</code>, <code>--client-id</code>, <code>--username</code>, <code>--password</code> / <code>--password-stdin</code></td></tr>
+            <tr><td><code>java [major]</code></td><td>Find compatible system Java (default: <code>25</code>)</td><td>—</td></tr>
+            <tr><td><code>rpc</code></td><td>Run NDJSON JSON-RPC 2.0 server over stdin/stdout</td><td><code>--root &lt;dir&gt;</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LOADERS & INSTANCES -->
+    <section id="loaders">
+      <h2 data-i18n="sec.loaders">Mod Loaders</h2>
+      <p data-i18n="txt.loadersDesc">
+        Zigniter supports <code>fabric</code>, <code>quilt</code>, <code>forge</code> (both modern v1 installer processors and legacy 1.12.2 <code>versionInfo</code>), and <code>neoforge</code> (including 26.x+ snapshot tags and legacy 1.20.1).
+      </p>
+      <ul>
+        <li><strong>Fabric / Quilt</strong>: Queries official Meta APIs, prefers newest stable release, validates profile inheritance, and caches Quilt profiles locally.</li>
+        <li><strong>Forge / NeoForge</strong>: Downloads installer JAR with SHA-1 verification, extracts embedded <code>maven/</code> &amp; <code>data/</code>, runs client-side installer processors with verified SHA-1 outputs, and skips already-verified outputs.</li>
+      </ul>
+      <div class="callout warn">
+        <strong>Forge 1.12.2 on Windows:</strong> If Forge hangs at the splash screen or fails with an OpenGL error on close, set <code>enabled=false</code> inside <code>&lt;instance&gt;/config/splash.properties</code>.
+      </div>
+    </section>
+
+    <section id="instances">
+      <h2 data-i18n="sec.instances">Named Instances</h2>
+      <p data-i18n="txt.instancesDesc">
+        Profiles are stored in <code>&lt;root&gt;/instances/&lt;name&gt;/zigniter.instance.json</code>. Only <code>name</code> and <code>version_id</code> are required.
+      </p>
+      <div class="code-box">
+        <div class="code-header"><span>zigniter.instance.json</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><code>{
+  "name": "Fabric 1.21.1",
+  "version_id": "fabric-loader-0.16.5-1.21.1",
+  "modloader": { "type": "fabric", "version": "0.16.5" },
+  "ram_mb": 4096,
+  "java_path": null,
+  "account_name": "main",
+  "window_width": 1280,
+  "window_height": 720,
+  "jvm_args": ["-XX:+UseG1GC"],
+  "game_args": []
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- MRPACK -->
+    <section id="mrpack">
+      <h2 data-i18n="sec.mrpack">.mrpack Modpacks</h2>
+      <p data-i18n="txt.mrpackDesc">
+        The <code>mrpack</code> module imports standard Modrinth v1 archives (<code>formatVersion: 1</code>, <code>game: "minecraft"</code>) safely and deterministically:
+      </p>
+      <ol>
+        <li>Reads <code>modrinth.index.json</code> and resolves <code>minecraft</code> + loader dependency (<code>fabric-loader</code>, <code>quilt-loader</code>, <code>forge</code>, or <code>neoforge</code>).</li>
+        <li>Filters entries by <code>env.client</code> (<code>required</code> included, <code>optional</code> controlled by <code>include_optional</code>, <code>unsupported</code> skipped) and rejects unsafe relative paths or non-HTTPS URLs (except loopback for tests).</li>
+        <li>Downloads pack files concurrently using <strong>SHA-1 + SHA-512</strong> verification and size checks.</li>
+        <li>Extracts <code>overrides/</code> and then <code>client-overrides/</code> (so client overrides always win), ignoring <code>server-overrides/</code> and guarding against Zip Slip.</li>
+        <li>Saves <code>zigniter.instance.json</code> automatically.</li>
+      </ol>
+    </section>
+
+    <!-- MODRINTH -->
+    <section id="modrinth">
+      <h2 data-i18n="sec.modrinth">Modrinth Catalog &amp; Dependency Resolver</h2>
+      <p data-i18n="txt.modrinthDesc">
+        Search projects (<code>mod</code>, <code>resourcepack</code>, <code>shader</code>, <code>modpack</code>), inspect compatible versions, and install items into any named instance.
+      </p>
+      <ul>
+        <li><strong>Automatic Game &amp; Loader Detection:</strong> Reads the instance profile and walks <code>inheritsFrom</code> locally to determine exact Minecraft version &amp; modloader.</li>
+        <li><strong>Transitive Dependency Graph:</strong> Recursively resolves <code>required</code> (and optionally <code>optional</code>) dependencies, detects cycles (<code>CyclicModDependency</code>), and rejects conflicts (<code>IncompatibleModDependency</code>).</li>
+        <li><strong>Manifest Tracking:</strong> Records installed items, hashes, and dependencies in <code>&lt;instance&gt;/zigniter.mods.json</code>, automatically cleaning up old JAR filenames on upgrade and deleting files cleanly on <code>mod remove</code>.</li>
+      </ul>
+    </section>
+
+    <!-- AUTH -->
+    <section id="auth">
+      <h2 data-i18n="sec.auth">Authentication</h2>
+      <ul>
+        <li><strong>Microsoft OAuth2 Device Code:</strong> Supports both legacy Live.com public client IDs and GUID Entra v2 client IDs, completing Xbox Live → XSTS → Minecraft Services login, entitlement checks, and profile lookup. Emits <code>auth_code</code> events with <code>verification_uri</code> &amp; <code>user_code</code>.</li>
+        <li><strong>Yggdrasil / Ely.by:</strong> Resolves <code>X-Authlib-Injector-API-Location</code> (ALI), fetches &amp; caches SHA-256 verified <code>authlib-injector</code> JAR, caches base64 prefetched server metadata for offline launches, and injects <code>-javaagent</code> automatically.</li>
+        <li><strong>Secure Storage:</strong> Accounts persist under <code>&lt;root&gt;/accounts/&lt;name&gt;.json</code> (with <code>0700</code>/<code>0600</code> POSIX permissions), tokens zeroed in memory via <code>std.crypto.secureZero</code>, and auto-refreshed when expired.</li>
+      </ul>
+    </section>
+
+    <!-- JAVA -->
+    <section id="java">
+      <h2 data-i18n="sec.java">Java Runtime Management</h2>
+      <p data-i18n="txt.javaDesc">Java executable resolution follows this priority order at launch:</p>
+      <ol>
+        <li>Explicit path passed via <code>--java</code> / <code>java_path</code>.</li>
+        <li>Managed runtime in <code>&lt;root&gt;/runtimes/&lt;component&gt;/</code> (provisioned from Mojang's runtime manifest or Eclipse Adoptium Temurin API with SHA-1 / SHA-256 verification and completion stamp).</li>
+        <li>Compatible system Java discovered via <code>JAVA_HOME</code>, <code>PATH</code>, or standard OS JVM directories (for Java 17+, prefers exact major match and allows up to +4 newer majors).</li>
+      </ol>
+    </section>
+
+    <!-- CRASH DIAGNOSTICS -->
+    <section id="diagnostics">
+      <h2 data-i18n="sec.diagnostics">Actionable Crash Diagnostics</h2>
+      <p data-i18n="txt.diagDesc">
+        During launch, Zigniter captures the last 128 lines of stdout/stderr in a thread-safe <code>LogRing</code>. If the game exits with a non-zero code (without cancellation), Zigniter scans recent <code>crash-reports/*.txt</code> and <code>logs/latest.log</code>, classifies the failure, and emits a <code>crash_report</code> event (<code>ZIGNITER_EVENT_CRASH_REPORT = 7</code>) before <code>exit</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th>Typical Signatures</th><th>Actionable Suggestion</th></tr></thead>
+          <tbody>
+            <tr><td><code>java_version_mismatch</code></td><td><code>UnsupportedClassVersionError</code>, <code>class file version</code></td><td>Select matching Java major version via <code>--java</code> or update mods</td></tr>
+            <tr><td><code>out_of_memory</code></td><td><code>OutOfMemoryError</code>, <code>Java heap space</code>, <code>Metaspace</code></td><td>Increase heap (automatically suggests <code>min(ram*2, 16384)</code> MB)</td></tr>
+            <tr><td><code>mod_dependency_error</code></td><td><code>ModResolutionException</code>, <code>ModLoadingException</code></td><td>Verify mod versions match Minecraft version &amp; loader</td></tr>
+            <tr><td><code>mixin_error</code></td><td><code>MixinApplyError</code>, <code>MixinTransformerError</code></td><td>Check conflicting mods or mod version mismatches</td></tr>
+            <tr><td><code>opengl_driver_error</code></td><td><code>GLFW error</code>, <code>Pixel format not accelerated</code></td><td>Update GPU drivers or disable Forge splash screen</td></tr>
+            <tr><td><code>native_library_error</code></td><td><code>UnsatisfiedLinkError</code>, <code>no lwjgl in java.library.path</code></td><td>Re-prepare version without <code>--offline</code></td></tr>
+            <tr><td><code>missing_class_or_library</code></td><td><code>Could not find or load main class</code>, <code>NoClassDefFoundError</code></td><td>Re-prepare version without <code>--offline</code></td></tr>
+            <tr><td><code>jvm_argument_error</code></td><td><code>Unrecognized VM option</code></td><td>Review custom <code>--jvm-arg</code> flags for the active JVM</td></tr>
+            <tr><td><code>unknown</code></td><td>Fallback with last error/exception line &amp; report path</td><td>Inspect crash report file or <code>logs/latest.log</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- JSON-RPC -->
+    <section id="rpc">
+      <h2 data-i18n="sec.rpc">JSON-RPC 2.0 Server</h2>
+      <p data-i18n="txt.rpcDesc">
+        Start the server with <code>zigniter rpc --root &lt;dir&gt;</code>. Communication uses newline-delimited JSON (NDJSON) over <code>stdin</code> / <code>stdout</code>. Control &amp; stateless methods run immediately on the reader loop, while long-running engine calls execute on an async worker so <code>cancel</code> and <code>shutdown</code> never block.
+      </p>
+
+      <div class="callout tip">
+        <strong>Streaming Events:</strong> All engine events (<code>progress</code>, <code>stage</code>, <code>game_log</code>, <code>auth_code</code>, <code>crash_report</code>, <code>exit</code>, <code>error</code>) are emitted as JSON-RPC 2.0 notifications with <code>"method": "event"</code> (no <code>id</code> field). Calling a second long-running method while busy returns <code>-32001 (EngineBusy)</code>.
+      </div>
+
+      <div class="table-tools">
+        <input class="table-filter" id="rpcFilter" type="search" placeholder="Filter RPC methods..." />
+      </div>
+      <div class="table-wrap">
+        <table id="rpcTable">
+          <thead><tr><th>Method</th><th>Mode</th><th>Params</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td><code>ping</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"pong":true,"version":"0.5.0"}</code></td></tr>
+            <tr><td><code>version</code></td><td>Immediate</td><td><code>{}</code></td><td><code>"0.5.0"</code></td></tr>
+            <tr><td><code>cancel</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"canceled":true}</code></td></tr>
+            <tr><td><code>shutdown</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"ok":true}</code> (stops server)</td></tr>
+            <tr><td><code>offline_uuid</code></td><td>Immediate</td><td><code>{"username"}</code></td><td><code>{"uuid":"..."}</code></td></tr>
+            <tr><td><code>java.find</code></td><td>Immediate</td><td><code>{"major":25}</code></td><td><code>{"path":"..."|null}</code></td></tr>
+            <tr><td><code>diagnostics.analyze</code></td><td>Immediate</td><td><code>{"log_text","exit_code":1,"ram_mb":4096}</code></td><td>CrashDiagnosis JSON</td></tr>
+            <tr><td><code>versions.list</code></td><td>Async Worker</td><td><code>{}</code></td><td>Mojang manifest JSON</td></tr>
+            <tr><td><code>prepare</code></td><td>Async Worker</td><td><code>{"version_id":"latest"}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>launch</code></td><td>Async Worker</td><td><code>{"instance_dir","version_id","username",...}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>loaders.list</code></td><td>Async Worker</td><td><code>{"loader","game_version"}</code></td><td><code>[{"version","stable"}]</code></td></tr>
+            <tr><td><code>loaders.install</code></td><td>Async Worker</td><td><code>{"loader","game_version","loader_version"}</code></td><td><code>{"id","loader_version"}</code></td></tr>
+            <tr><td><code>instance.save</code></td><td>Async Worker</td><td><code>InstanceConfig</code> object</td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>instance.load</code></td><td>Async Worker</td><td><code>{"name"}</code></td><td><code>InstanceConfig</code> object</td></tr>
+            <tr><td><code>instance.list</code></td><td>Async Worker</td><td><code>{}</code></td><td><code>InstanceConfig[]</code></td></tr>
+            <tr><td><code>instance.delete</code></td><td>Async Worker</td><td><code>{"name"}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>instance.launch</code></td><td>Async Worker</td><td><code>{"name", ...LaunchOverrides}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>auth.ms</code></td><td>Async Worker</td><td><code>{"client_id":null}</code></td><td>Account JSON (streams <code>auth_code</code>)</td></tr>
+            <tr><td><code>auth.ms_refresh</code></td><td>Async Worker</td><td><code>{"refresh_token","client_id":null}</code></td><td>Account JSON</td></tr>
+            <tr><td><code>auth.yggdrasil</code></td><td>Async Worker</td><td><code>{"server_url","username","password"}</code></td><td>Account JSON</td></tr>
+            <tr><td><code>auth.yggdrasil_refresh</code></td><td>Async Worker</td><td><code>{"server_url","access_token","client_token"}</code></td><td>Account JSON</td></tr>
+            <tr><td><code>account.save</code></td><td>Async Worker</td><td><code>{"account_name","provider","username","uuid","access_token",...}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>account.load</code></td><td>Async Worker</td><td><code>{"account_name"}</code></td><td>Account JSON</td></tr>
+            <tr><td><code>account.refresh</code></td><td>Async Worker</td><td><code>{"account_name"}</code></td><td><code>{"updated":bool,"account":{...}}</code></td></tr>
+            <tr><td><code>account.list</code></td><td>Async Worker</td><td><code>{}</code></td><td><code>string[]</code></td></tr>
+            <tr><td><code>account.delete</code></td><td>Async Worker</td><td><code>{"account_name"}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>mrpack.import</code></td><td>Async Worker</td><td><code>{"mrpack_path","instance_name","include_optional","ram_mb","account_name","overwrite"}</code></td><td>Import summary JSON</td></tr>
+            <tr><td><code>modrinth.search</code></td><td>Async Worker</td><td><code>{"query","project_type","game_version","loader","limit","offset","index"}</code></td><td>SearchResponse JSON</td></tr>
+            <tr><td><code>modrinth.versions</code></td><td>Async Worker</td><td><code>{"project","game_version","loader"}</code></td><td><code>Version[]</code></td></tr>
+            <tr><td><code>modrinth.install</code></td><td>Async Worker</td><td><code>{"instance_name","project","version_id","project_type","game_version","loader","include_optional"}</code></td><td><code>{"installed":[],"downloaded":n,"skipped":n}</code></td></tr>
+            <tr><td><code>modrinth.list</code></td><td>Async Worker</td><td><code>{"instance_name"}</code></td><td><code>InstalledMod[]</code></td></tr>
+            <tr><td><code>modrinth.remove</code></td><td>Async Worker</td><td><code>{"instance_name","target"}</code></td><td><code>{"ok":true}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BINDINGS -->
+    <section id="bindings">
+      <h2 data-i18n="sec.bindings">Language Bindings</h2>
+      <p data-i18n="txt.bindingsDesc">Official wrappers live under <code>bindings/</code> and follow each ecosystem's idioms:</p>
+
+      <div class="code-tabs" data-sync="true">
+        <div class="tab-bar">
+          <div class="tab-buttons">
+            <button class="tab-btn active" data-lang="python">Python (ctypes)</button>
+            <button class="tab-btn" data-lang="ts">TypeScript (JSON-RPC)</button>
+            <button class="tab-btn" data-lang="cs">C# (.NET 8 LibraryImport)</button>
+            <button class="tab-btn" data-lang="zig">Zig Module</button>
+            <button class="tab-btn" data-lang="c">C / C++ Header</button>
+          </div>
+        </div>
+        <div class="tab-panel active" data-lang="python"><button class="copy-btn" type="button">Copy</button><pre><code># bindings/python/ (zero external dependencies)
+# Set ZIGNITER_LIB_PATH or place zigniter.dll/.so/.dylib in zig-out/
+from zigniter import Engine, diagnose_crash, offline_uuid
+
+print("UUID:", offline_uuid("Steve"))
+print("Diag:", diagnose_crash("java.lang.OutOfMemoryError: Java heap space", 1, 2048))
+
+with Engine(".zigniter-data") as eng:
+    hits = eng.modrinth_search({"query": "sodium", "game_version": "1.21.1", "loader": "fabric", "limit": 5})
+    for h in hits["hits"]:
+        print(h["slug"], h["downloads"])</code></pre></div>
+        <div class="tab-panel" data-lang="ts"><button class="copy-btn" type="button">Copy</button><pre><code>// bindings/typescript/ (Node.js 20+, Electron, Tauri, Bun — zero native addons)
+import { ZigniterClient } from "zigniter";
+
+const client = new ZigniterClient({ rootDir: ".zigniter-data" });
+client.on("stage", (ev) =&gt; console.log("[STAGE]", ev.text));
+
+const res = await client.searchModrinth({
+  query: "sodium",
+  game_version: "1.21.1",
+  loader: "fabric",
+  limit: 5,
+});
+console.log(res.hits.map((h) =&gt; h.slug));
+await client.shutdown();</code></pre></div>
+        <div class="tab-panel" data-lang="cs"><button class="copy-btn" type="button">Copy</button><pre><code>// bindings/csharp/Zigniter.csproj (.NET 8, AOT-friendly LibraryImport)
+using Zigniter;
+
+using var engine = new ZigniterEngine(".zigniter-data", onEvent: ev =&gt;
+{
+    Console.WriteLine($"[{ev.Type}] {ev.Text}");
+});
+
+string json = engine.ModrinthSearchJson("""{"query":"sodium","game_version":"1.21.1","loader":"fabric","limit":5}""");
+Console.WriteLine(json);</code></pre></div>
+        <div class="tab-panel" data-lang="zig"><button class="copy-btn" type="button">Copy</button><pre><code>const zigniter = @import("zigniter");
+
+// Submodules exposed by src/root.zig:
+// zigniter.Engine, zigniter.mojang, zigniter.modloaders, zigniter.instance,
+// zigniter.mrpack, zigniter.modrinth, zigniter.auth, zigniter.java,
+// zigniter.diagnostics, zigniter.rpc, zigniter.downloader, zigniter.http</code></pre></div>
+        <div class="tab-panel" data-lang="c"><button class="copy-btn" type="button">Copy</button><pre><code>/* Link against zigniter.dll/.so/.dylib (or static lib + OS network/crypto libs on Windows) */
+#include "zigniter.h"
+
+char* uuid = zigniter_offline_uuid("Steve");
+/* Always release owned strings &amp; accounts: */
+zigniter_free_string(uuid);</code></pre></div>
+      </div>
+    </section>
+
+    <!-- C ABI -->
+    <section id="c-abi">
+      <h2 data-i18n="sec.cabi">C ABI Reference (<code>include/zigniter.h</code>)</h2>
+      <div class="callout">
+        <strong>Thread-safety &amp; Ownership:</strong> Do not invoke operations concurrently on the same <code>ZigniterEngine*</code>. <code>zigniter_cancel()</code> is safe from any thread while an operation runs, but must not race with <code>zigniter_destroy()</code>. Never call <code>zigniter_destroy()</code> inside <code>on_event</code>. Free returned strings via <code>zigniter_free_string()</code> (except static <code>zigniter_version()</code>) and accounts via <code>zigniter_free_auth_account()</code>.
+      </div>
+
+      <div class="table-tools">
+        <input class="table-filter" id="cabiFilter" type="search" placeholder="Filter C ABI functions..." />
+      </div>
+      <div class="table-wrap">
+        <table id="cabiTable">
+          <thead><tr><th>Function</th><th>Group</th><th>Return / Ownership</th></tr></thead>
+          <tbody>
+            <tr><td><code>zigniter_create(config)</code></td><td>Lifecycle</td><td><code>ZigniterEngine*</code> (free with <code>zigniter_destroy</code>)</td></tr>
+            <tr><td><code>zigniter_destroy(engine)</code></td><td>Lifecycle</td><td><code>void</code></td></tr>
+            <tr><td><code>zigniter_cancel(engine)</code></td><td>Lifecycle</td><td><code>void</code> (thread-safe)</td></tr>
+            <tr><td><code>zigniter_version()</code></td><td>Lifecycle</td><td>Static <code>"0.5.0"</code> (do NOT free)</td></tr>
+            <tr><td><code>zigniter_free_string(str)</code></td><td>Memory</td><td>Frees owned <code>char*</code></td></tr>
+            <tr><td><code>zigniter_free_auth_account(acc)</code></td><td>Memory</td><td>Zeros tokens &amp; frees strings</td></tr>
+            <tr><td><code>zigniter_prepare_version(engine, version_id)</code></td><td>Core</td><td><code>int32_t</code> error code</td></tr>
+            <tr><td><code>zigniter_launch(engine, opts)</code></td><td>Core</td><td><code>int32_t</code> (inspect <code>EXIT</code> event for game code)</td></tr>
+            <tr><td><code>zigniter_launch_json(engine, options_json)</code></td><td>Core</td><td><code>int32_t</code> (supports args, resolution, <code>offline</code>)</td></tr>
+            <tr><td><code>zigniter_list_versions_json(engine)</code></td><td>Core</td><td>Owned Mojang manifest JSON</td></tr>
+            <tr><td><code>zigniter_install_modloader(engine, loader, mc, ver, out_id)</code></td><td>Loaders</td><td><code>int32_t</code> + optional owned <code>out_id</code></td></tr>
+            <tr><td><code>zigniter_list_modloader_versions_json(engine, loader, mc)</code></td><td>Loaders</td><td>Owned JSON array <code>[{version,stable}]</code></td></tr>
+            <tr><td><code>zigniter_save_instance_json(engine, config_json)</code></td><td>Instances</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_load_instance_json(engine, name)</code></td><td>Instances</td><td>Owned profile JSON</td></tr>
+            <tr><td><code>zigniter_list_instances_json(engine)</code></td><td>Instances</td><td>Owned array of profiles JSON</td></tr>
+            <tr><td><code>zigniter_delete_instance(engine, name)</code></td><td>Instances</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_launch_instance(engine, name, overrides_json)</code></td><td>Instances</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_auth_microsoft(engine, client_id, out_acc)</code></td><td>Auth</td><td><code>int32_t</code> (emits <code>AUTH_CODE</code> event)</td></tr>
+            <tr><td><code>zigniter_auth_microsoft_refresh(engine, refresh_tok, client_id, out_acc)</code></td><td>Auth</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_auth_yggdrasil(engine, url, user, pass, out_acc)</code></td><td>Auth</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_auth_yggdrasil_refresh(engine, url, access, client_tok, out_acc)</code></td><td>Auth</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_save_account(engine, name, acc, client_id)</code></td><td>Accounts</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_load_account(engine, name, out_acc)</code></td><td>Accounts</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_refresh_account(engine, name, out_acc)</code></td><td>Accounts</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_delete_account(engine, name)</code></td><td>Accounts</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_list_accounts_json(engine)</code></td><td>Accounts</td><td>Owned JSON array of names</td></tr>
+            <tr><td><code>zigniter_import_mrpack_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned import summary JSON</td></tr>
+            <tr><td><code>zigniter_modrinth_search_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned search response JSON</td></tr>
+            <tr><td><code>zigniter_modrinth_versions_json(engine, project, mc, loader)</code></td><td>Modrinth</td><td>Owned versions array JSON</td></tr>
+            <tr><td><code>zigniter_modrinth_install_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned install summary JSON</td></tr>
+            <tr><td><code>zigniter_list_instance_mods_json(engine, instance_name)</code></td><td>Modrinth</td><td>Owned array of tracked mods JSON</td></tr>
+            <tr><td><code>zigniter_remove_instance_mod(engine, instance_name, target)</code></td><td>Modrinth</td><td><code>int32_t</code></td></tr>
+            <tr><td><code>zigniter_find_system_java(engine, major_version)</code></td><td>Utils</td><td>Owned executable path or <code>NULL</code></td></tr>
+            <tr><td><code>zigniter_offline_uuid(username)</code></td><td>Utils</td><td>Owned UUID v3 string</td></tr>
+            <tr><td><code>zigniter_diagnose_crash_json(log_text, exit_code, ram_mb)</code></td><td>Diagnostics</td><td>Owned CrashDiagnosis JSON</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EVENTS & ERROR CODES -->
+    <section id="events-errors">
+      <h2 data-i18n="sec.events">Events &amp; Error Codes</h2>
+      <h3>ZigniterEventType</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Value</th><th>Name</th><th>Payload</th></tr></thead>
+          <tbody>
+            <tr><td><code>1</code></td><td><code>ZIGNITER_EVENT_PROGRESS</code></td><td><code>current / total</code> + filename in <code>text</code></td></tr>
+            <tr><td><code>2</code></td><td><code>ZIGNITER_EVENT_STAGE</code></td><td>Human-readable stage message in <code>text</code></td></tr>
+            <tr><td><code>3</code></td><td><code>ZIGNITER_EVENT_GAME_LOG</code></td><td>Single stdout/stderr line from game or Forge processor</td></tr>
+            <tr><td><code>4</code></td><td><code>ZIGNITER_EVENT_EXIT</code></td><td>Process exit code in <code>code</code></td></tr>
+            <tr><td><code>5</code></td><td><code>ZIGNITER_EVENT_ERROR</code></td><td>Error code in <code>code</code>, error name in <code>text</code></td></tr>
+            <tr><td><code>6</code></td><td><code>ZIGNITER_EVENT_AUTH_CODE</code></td><td>JSON <code>{"verification_uri","user_code","expires_in","interval"}</code></td></tr>
+            <tr><td><code>7</code></td><td><code>ZIGNITER_EVENT_CRASH_REPORT</code></td><td>JSON diagnosis emitted before <code>EXIT</code> when exit code != 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>ZigniterErrorCode</h3>
+      <div class="table-tools">
+        <input class="table-filter" id="errFilter" type="search" placeholder="Filter error codes..." />
+      </div>
+      <div class="table-wrap">
+        <table id="errTable">
+          <thead><tr><th>Code</th><th>Symbol</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td><code>ZIGNITER_OK</code></td><td>Success</td></tr>
+            <tr><td><code>-1</code></td><td><code>ZIGNITER_ERR_NULL_ENGINE</code></td><td>NULL engine handle</td></tr>
+            <tr><td><code>-2</code></td><td><code>ZIGNITER_ERR_INVALID_ARG</code></td><td>Malformed JSON, invalid UUID, or invalid parameter</td></tr>
+            <tr><td><code>-3</code></td><td><code>ZIGNITER_ERR_INVALID_INSTANCE_DIR</code></td><td>Empty or missing instance directory</td></tr>
+            <tr><td><code>-4</code></td><td><code>ZIGNITER_ERR_INVALID_VERSION_ID</code></td><td>Empty or missing version ID</td></tr>
+            <tr><td><code>-5</code></td><td><code>ZIGNITER_ERR_INVALID_USERNAME</code></td><td>Empty username</td></tr>
+            <tr><td><code>-6</code></td><td><code>ZIGNITER_ERR_UUID_ALLOC</code></td><td>Offline UUID allocation failure</td></tr>
+            <tr><td><code>-10</code></td><td><code>ZIGNITER_ERR_PREPARE_FAILED</code></td><td>General preparation/install failure</td></tr>
+            <tr><td><code>-11</code></td><td><code>ZIGNITER_ERR_LAUNCH_FAILED</code></td><td>General launch failure</td></tr>
+            <tr><td><code>-13</code></td><td><code>ZIGNITER_ERR_CANCELED</code></td><td>Operation canceled via <code>cancel()</code></td></tr>
+            <tr><td><code>-14</code></td><td><code>ZIGNITER_ERR_MANIFEST_FETCH</code></td><td>Failed to fetch Mojang version manifest</td></tr>
+            <tr><td><code>-15</code></td><td><code>ZIGNITER_ERR_VERSION_NOT_FOUND</code></td><td>Minecraft version not found</td></tr>
+            <tr><td><code>-16</code></td><td><code>ZIGNITER_ERR_VERSION_NOT_PREPARED</code></td><td>Missing files for offline launch</td></tr>
+            <tr><td><code>-17</code></td><td><code>ZIGNITER_ERR_JAVA_NOT_FOUND</code></td><td>No compatible Java executable found</td></tr>
+            <tr><td><code>-18</code></td><td><code>ZIGNITER_ERR_SHA1_MISMATCH</code></td><td>SHA-1 verification failed</td></tr>
+            <tr><td><code>-19</code></td><td><code>ZIGNITER_ERR_SHA256_MISMATCH</code></td><td>SHA-256 verification failed</td></tr>
+            <tr><td><code>-20</code></td><td><code>ZIGNITER_ERR_SIZE_MISMATCH</code></td><td>Downloaded file size mismatch</td></tr>
+            <tr><td><code>-21</code></td><td><code>ZIGNITER_ERR_UNSAFE_PATH</code></td><td>Path traversal, Windows reserved name, or unsafe auth URL</td></tr>
+            <tr><td><code>-22</code></td><td><code>ZIGNITER_ERR_AUTH_FAILED</code></td><td>Authentication request or response failed</td></tr>
+            <tr><td><code>-23</code></td><td><code>ZIGNITER_ERR_AUTH_DECLINED</code></td><td>Microsoft user declined device code sign-in</td></tr>
+            <tr><td><code>-24</code></td><td><code>ZIGNITER_ERR_AUTH_EXPIRED</code></td><td>Device code or refresh token expired</td></tr>
+            <tr><td><code>-25</code></td><td><code>ZIGNITER_ERR_MINECRAFT_NOT_OWNED</code></td><td>Microsoft account has no Minecraft Java entitlement</td></tr>
+            <tr><td><code>-26</code></td><td><code>ZIGNITER_ERR_MINECRAFT_PROFILE_MISSING</code></td><td>Minecraft profile not created on minecraft.net</td></tr>
+            <tr><td><code>-27</code></td><td><code>ZIGNITER_ERR_AUTHLIB_INJECTOR_FAILED</code></td><td>Failed to obtain or verify authlib-injector JAR</td></tr>
+            <tr><td><code>-28</code></td><td><code>ZIGNITER_ERR_LOADER_VERSION_NOT_FOUND</code></td><td>Unsupported game version or loader version missing</td></tr>
+            <tr><td><code>-29</code></td><td><code>ZIGNITER_ERR_INSTANCE_FAILED</code></td><td>Instance invalid, missing, or already exists</td></tr>
+            <tr><td><code>-30</code></td><td><code>ZIGNITER_ERR_SHA512_MISMATCH</code></td><td>SHA-512 verification failed</td></tr>
+            <tr><td><code>-31</code></td><td><code>ZIGNITER_ERR_MRPACK_FAILED</code></td><td>Invalid or unsupported <code>.mrpack</code> archive</td></tr>
+            <tr><td><code>-32</code></td><td><code>ZIGNITER_ERR_MODRINTH_FAILED</code></td><td>Modrinth API error, dependency cycle, or incompatibility</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+</div>
+
+<!-- Search Modal -->
+<div class="modal-backdrop" id="searchModal">
+  <div class="modal">
+    <div class="modal-input-wrap">
+      <span>&#128269;</span>
+      <input class="modal-input" id="searchInput" type="text" placeholder="Search sections, CLI, C ABI, RPC, errors..." />
+      <span class="kbd">ESC</span>
+    </div>
+    <div class="modal-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    "ui.searchPlaceholder": "Search docs, CLI, C ABI, RPC...",
+    "ui.onThisPage": "On This Page",
+    "nav.gettingStarted": "Getting Started",
+    "nav.overview": "Overview",
+    "nav.quickstart": "Quickstart & Build",
+    "nav.architecture": "Architecture & Cache",
+    "nav.core": "Engine & Features",
+    "nav.cli": "CLI Reference",
+    "nav.loaders": "Mod Loaders",
+    "nav.instances": "Named Instances",
+    "nav.mrpack": ".mrpack Modpacks",
+    "nav.modrinth": "Modrinth Catalog & Deps",
+    "nav.auth": "Authentication",
+    "nav.java": "Java Runtimes",
+    "nav.diagnostics": "Crash Diagnostics",
+    "nav.integration": "Embedding & API",
+    "nav.rpc": "JSON-RPC 2.0 Server",
+    "nav.bindings": "Language Bindings",
+    "nav.cabi": "C ABI Reference",
+    "nav.events": "Events & Error Codes",
+    "hero.title": "Headless Minecraft: Java Edition Launcher Engine",
+    "hero.subtitle": "Download and verify game files, provision Java runtimes, install Fabric/Quilt/Forge/NeoForge, import .mrpack modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.",
+    "hero.ctaStart": "Get Started",
+    "hero.ctaApi": "C ABI & Bindings",
+    "cards.coreTitle": "Fast & Verified",
+    "cards.coreDesc": "Concurrent asset/library downloads with atomic writes and SHA-1 / SHA-256 / SHA-512 verification.",
+    "cards.loadersTitle": "Loaders & Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, .mrpack import, Modrinth search & transitive dependency resolver.",
+    "cards.authTitle": "Microsoft & Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS + auto-refresh, plus custom Yggdrasil servers via authlib-injector.",
+    "cards.embedTitle": "Embed Anywhere",
+    "cards.embedDesc": "Native Zig module, 35-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.",
+    "sec.quickstart": "Quickstart & Build",
+    "txt.quickstartIntro": "Build Zigniter with Zig 0.17.1. The default build outputs both the CLI executable and the shared C library in zig-out/.",
+    "txt.helloWorld": "Prepare, Launch & Import Across All Supported Languages",
+    "sec.architecture": "Architecture & Shared Cache Layout",
+    "txt.archIntro": "Zigniter shares heavy immutable data inside <root> while keeping each game instance isolated in <root>/instances/<name>/.",
+    "sec.cli": "CLI Reference",
+    "sec.loaders": "Mod Loaders",
+    "txt.loadersDesc": "Zigniter supports fabric, quilt, forge (modern v1 processors & legacy 1.12.2), and neoforge (including 26.x+ & 1.20.1).",
+    "sec.instances": "Named Instances",
+    "txt.instancesDesc": "Profiles are stored in <root>/instances/<name>/zigniter.instance.json. Only name and version_id are required.",
+    "sec.mrpack": ".mrpack Modpacks",
+    "txt.mrpackDesc": "Imports standard Modrinth v1 archives safely with SHA-1 + SHA-512 verification and override precedence:",
+    "sec.modrinth": "Modrinth Catalog & Dependency Resolver",
+    "txt.modrinthDesc": "Search projects, inspect compatible versions, and install items with automatic dependency resolution.",
+    "sec.auth": "Authentication",
+    "sec.java": "Java Runtime Management",
+    "txt.javaDesc": "Java executable resolution follows this priority order at launch:",
+    "sec.diagnostics": "Actionable Crash Diagnostics",
+    "txt.diagDesc": "Captures the last 128 log lines in a LogRing, scans recent crash-reports/*.txt and logs/latest.log, classifies failures, and emits a crash_report event before exit.",
+    "sec.rpc": "JSON-RPC 2.0 Server",
+    "txt.rpcDesc": "Run zigniter rpc --root <dir> for NDJSON over stdin/stdout. Control methods run immediately while heavy engine calls run asynchronously so cancel never blocks.",
+    "sec.bindings": "Language Bindings",
+    "txt.bindingsDesc": "Official wrappers live under bindings/ and follow each ecosystem's idioms:",
+    "sec.cabi": "C ABI Reference (include/zigniter.h)",
+    "sec.events": "Events & Error Codes"
+  },
+  ru: {
+    "ui.searchPlaceholder": "Поиск по документации, CLI, C ABI, RPC...",
+    "ui.onThisPage": "На этой странице",
+    "nav.gettingStarted": "Начало работы",
+    "nav.overview": "Обзор",
+    "nav.quickstart": "Быстрый старт и сборка",
+    "nav.architecture": "Архитектура и кэш",
+    "nav.core": "Движок и возможности",
+    "nav.cli": "Справочник CLI",
+    "nav.loaders": "Модлоадеры",
+    "nav.instances": "Именованные инстансы",
+    "nav.mrpack": "Модпаки .mrpack",
+    "nav.modrinth": "Каталог Modrinth и зависимости",
+    "nav.auth": "Авторизация",
+    "nav.java": "Управление Java",
+    "nav.diagnostics": "Диагностика крашей",
+    "nav.integration": "Встраивание и API",
+    "nav.rpc": "JSON-RPC 2.0 сервер",
+    "nav.bindings": "Биндинги для языков",
+    "nav.cabi": "Справочник C ABI",
+    "nav.events": "События и коды ошибок",
+    "hero.title": "Headless-движок лаунчера Minecraft: Java Edition",
+    "hero.subtitle": "Скачивание и проверка файлов игры, загрузка Java, установка Fabric/Quilt/Forge/NeoForge, импорт .mrpack, каталог Modrinth с резолвером зависимостей, диагностика крашей и встраивание через Zig, C ABI, JSON-RPC 2.0, Python, TypeScript и C#.",
+    "hero.ctaStart": "Быстрый старт",
+    "hero.ctaApi": "C ABI и биндинги",
+    "cards.coreTitle": "Быстро и надёжно",
+    "cards.coreDesc": "Многопоточная загрузка ассетов и библиотек с атомарной записью и проверкой SHA-1 / SHA-256 / SHA-512.",
+    "cards.loadersTitle": "Лоадеры и Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, импорт .mrpack, поиск в Modrinth и транзитивный резолвер зависимостей.",
+    "cards.authTitle": "Microsoft и Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS + автообновление токенов, а также кастомные Yggdrasil-серверы через authlib-injector.",
+    "cards.embedTitle": "Встраивание везде",
+    "cards.embedDesc": "Zig-модуль, C ABI (35 функций), NDJSON JSON-RPC 2.0 сервер и готовые биндинги для Python, TypeScript и C#.",
+    "sec.quickstart": "Быстрый старт и сборка",
+    "txt.quickstartIntro": "Собирается через Zig 0.17.1. Обычная сборка кладёт и CLI-бинарник, и общую C-библиотеку в zig-out/.",
+    "txt.helloWorld": "Подготовка, запуск и импорт на всех поддерживаемых языках",
+    "sec.architecture": "Архитектура и структура кэша",
+    "txt.archIntro": "Общие неизменяемые файлы (ассеты, библиотеки, Java, версии) хранятся в <root>, а каждый инстанс изолирован в <root>/instances/<name>/.",
+    "sec.cli": "Справочник CLI",
+    "sec.loaders": "Модлоадеры",
+    "txt.loadersDesc": "Поддерживаются fabric, quilt, forge (современный v1 с процессорами и legacy 1.12.2) и neoforge (включая 26.x+ и 1.20.1).",
+    "sec.instances": "Именованные инстансы",
+    "txt.instancesDesc": "Профили хранятся в <root>/instances/<name>/zigniter.instance.json. Обязательны только поля name и version_id.",
+    "sec.mrpack": "Импорт модпаков .mrpack",
+    "txt.mrpackDesc": "Безопасный импорт стандартных архивов Modrinth v1 с проверкой SHA-1 + SHA-512 и приоритетом client-overrides:",
+    "sec.modrinth": "Каталог Modrinth и резолвер зависимостей",
+    "txt.modrinthDesc": "Поиск проектов, просмотр совместимых версий и установка модов/ресурспаков/шейдеров с автоматическим резолвом зависимостей.",
+    "sec.auth": "Авторизация",
+    "sec.java": "Управление Java-рантаймами",
+    "txt.javaDesc": "Выбор исполняемого файла Java при запуске идёт в следующем порядке:",
+    "sec.diagnostics": "Информативная диагностика крашей",
+    "txt.diagDesc": "Во время работы движок хранит последние 128 строк в LogRing, при ненулевом выходе сканирует свежие crash-reports/*.txt и logs/latest.log, определяет причину и шлёт событие crash_report перед exit.",
+    "sec.rpc": "JSON-RPC 2.0 сервер",
+    "txt.rpcDesc": "Запускается командой zigniter rpc --root <dir> (NDJSON по stdin/stdout). Управляющие методы выполняются мгновенно, а тяжёлые — в фоне, поэтому cancel никогда не блокируется.",
+    "sec.bindings": "Языковые биндинги",
+    "txt.bindingsDesc": "Готовые обёртки находятся в папке bindings/ и написаны идиоматично под каждую платформу:",
+    "sec.cabi": "Справочник C ABI (include/zigniter.h)",
+    "sec.events": "События и коды ошибок"
+  },
+  zh: {
+    "ui.searchPlaceholder": "搜索文档、CLI、C ABI、RPC...",
+    "ui.onThisPage": "本页目录",
+    "nav.gettingStarted": "快速入门",
+    "nav.overview": "概览",
+    "nav.quickstart": "快速开始与构建",
+    "nav.architecture": "架构与缓存结构",
+    "nav.core": "核心功能",
+    "nav.cli": "CLI 参考",
+    "nav.loaders": "模组加载器",
+    "nav.instances": "命名实例",
+    "nav.mrpack": ".mrpack 整合包",
+    "nav.modrinth": "Modrinth 目录与依赖",
+    "nav.auth": "身份验证",
+    "nav.java": "Java 运行时",
+    "nav.diagnostics": "崩溃诊断",
+    "nav.integration": "集成与 API",
+    "nav.rpc": "JSON-RPC 2.0 服务",
+    "nav.bindings": "语言绑定",
+    "nav.cabi": "C ABI 参考",
+    "nav.events": "事件与错误码",
+    "hero.title": "无头 Minecraft: Java Edition 启动器核心引擎",
+    "hero.subtitle": "下载与校验游戏文件、管理 Java 运行时、安装 Fabric/Quilt/Forge/NeoForge、导入 .mrpack 整合包、解析 Modrinth 依赖、诊断崩溃，并支持 Zig、C ABI、JSON-RPC 2.0、Python、TypeScript 和 C#。",
+    "hero.ctaStart": "开始使用",
+    "hero.ctaApi": "C ABI 与绑定",
+    "cards.coreTitle": "高速且安全校验",
+    "cards.coreDesc": "并发下载资源与依赖库，原子写入并支持 SHA-1 / SHA-256 / SHA-512 校验。",
+    "cards.loadersTitle": "加载器与 Modrinth",
+    "cards.loadersDesc": "支持 Fabric、Quilt、Forge、NeoForge、.mrpack 导入、Modrinth 搜索与传递依赖解析。",
+    "cards.authTitle": "微软与 Yggdrasil",
+    "cards.authDesc": "支持设备码 OAuth2 + Xbox/XSTS 自动刷新，以及通过 authlib-injector 接入第三方 Yggdrasil。",
+    "cards.embedTitle": "全语言嵌入",
+    "cards.embedDesc": "原生 Zig 模块、35 个 C ABI 函数、NDJSON JSON-RPC 2.0 服务以及 Python / TypeScript / C# 绑定。",
+    "sec.quickstart": "快速开始与构建",
+    "txt.quickstartIntro": "使用 Zig 0.17.1 构建。默认构建会在 zig-out/ 生成 CLI 可执行文件与 C 动态库。",
+    "txt.helloWorld": "各支持语言的准备、启动与导入示例",
+    "sec.architecture": "架构与共享缓存结构",
+    "txt.archIntro": "不可变共享数据存放在 <root>，每个游戏实例独立保存在 <root>/instances/<name>/。",
+    "sec.cli": "CLI 参考",
+    "sec.loaders": "模组加载器",
+    "txt.loadersDesc": "支持 fabric、quilt、forge（现代 v1 处理器与 1.12.2 旧版）以及 neoforge（含 26.x+ 与 1.20.1）。",
+    "sec.instances": "命名实例",
+    "txt.instancesDesc": "配置文件位于 <root>/instances/<name>/zigniter.instance.json，仅 name 和 version_id 为必填项。",
+    "sec.mrpack": ".mrpack 整合包导入",
+    "txt.mrpackDesc": "安全导入 Modrinth v1 整合包，校验 SHA-1 与 SHA-512 并按优先级覆盖文件：",
+    "sec.modrinth": "Modrinth 目录与依赖解析器",
+    "txt.modrinthDesc": "搜索项目、查看兼容版本并自动解析与安装传递依赖。",
+    "sec.auth": "身份验证",
+    "sec.java": "Java 运行时管理",
+    "txt.javaDesc": "启动时按以下优先级选择 Java：",
+    "sec.diagnostics": "智能崩溃诊断",
+    "txt.diagDesc": "通过 LogRing 缓存最近 128 行输出，非零退出时自动扫描最新崩溃报告并触发 crash_report 事件。",
+    "sec.rpc": "JSON-RPC 2.0 服务端",
+    "txt.rpcDesc": "通过 zigniter rpc --root <dir> 启动基于 stdin/stdout 的 NDJSON 服务，支持异步执行与即时 cancel。",
+    "sec.bindings": "语言绑定",
+    "txt.bindingsDesc": "官方封装位于 bindings/ 目录：",
+    "sec.cabi": "C ABI 参考 (include/zigniter.h)",
+    "sec.events": "事件与错误码"
+  },
+  es: {
+    "ui.searchPlaceholder": "Buscar docs, CLI, C ABI, RPC...",
+    "ui.onThisPage": "En esta página",
+    "nav.gettingStarted": "Primeros pasos",
+    "nav.overview": "Resumen",
+    "nav.quickstart": "Inicio rápido y compilación",
+    "nav.architecture": "Arquitectura y caché",
+    "nav.core": "Motor y funciones",
+    "nav.cli": "Referencia CLI",
+    "nav.loaders": "Mod Loaders",
+    "nav.instances": "Instancias",
+    "nav.mrpack": "Modpacks .mrpack",
+    "nav.modrinth": "Catálogo Modrinth",
+    "nav.auth": "Autenticación",
+    "nav.java": "Runtimes de Java",
+    "nav.diagnostics": "Diagnóstico de fallos",
+    "nav.integration": "Integración y API",
+    "nav.rpc": "Servidor JSON-RPC 2.0",
+    "nav.bindings": "Bindings de lenguajes",
+    "nav.cabi": "Referencia C ABI",
+    "nav.events": "Eventos y códigos de error",
+    "hero.title": "Motor headless de launcher para Minecraft: Java Edition",
+    "hero.subtitle": "Descarga y verifica archivos del juego, gestiona Java, instala Fabric/Quilt/Forge/NeoForge, importa modpacks .mrpack, resuelve dependencias de Modrinth, diagnostica fallos e intégralo vía Zig, C ABI, JSON-RPC 2.0, Python, TypeScript o C#.",
+    "hero.ctaStart": "Comenzar",
+    "hero.ctaApi": "C ABI y Bindings",
+    "cards.coreTitle": "Rápido y verificado",
+    "cards.coreDesc": "Descargas concurrentes con escritura atómica y verificación SHA-1 / SHA-256 / SHA-512.",
+    "cards.loadersTitle": "Loaders y Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, importación .mrpack, búsqueda y resolución de dependencias.",
+    "cards.authTitle": "Microsoft y Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS con renovación automática y servidores Yggdrasil vía authlib-injector.",
+    "cards.embedTitle": "Integración universal",
+    "cards.embedDesc": "Módulo Zig, C ABI de 35 símbolos, servidor JSON-RPC 2.0 y bindings para Python, TypeScript y C#.",
+    "sec.quickstart": "Inicio rápido y compilación",
+    "txt.quickstartIntro": "Compila Zigniter con Zig 0.17.1. La compilación por defecto genera el CLI y la biblioteca compartida en zig-out/.",
+    "txt.helloWorld": "Preparar, lanzar e importar en todos los lenguajes soportados",
+    "sec.architecture": "Arquitectura y caché compartida",
+    "txt.archIntro": "Los datos compartidos viven en <root> mientras cada instancia queda aislada en <root>/instances/<name>/.",
+    "sec.cli": "Referencia CLI",
+    "sec.loaders": "Mod Loaders",
+    "txt.loadersDesc": "Soporta fabric, quilt, forge (moderno y 1.12.2) y neoforge (26.x+ y 1.20.1).",
+    "sec.instances": "Instancias nombradas",
+    "txt.instancesDesc": "Los perfiles se guardan en <root>/instances/<name>/zigniter.instance.json.",
+    "sec.mrpack": "Modpacks .mrpack",
+    "txt.mrpackDesc": "Importa archivos Modrinth v1 de forma segura con verificación SHA-1 y SHA-512:",
+    "sec.modrinth": "Catálogo Modrinth y dependencias",
+    "txt.modrinthDesc": "Busca proyectos, lista versiones compatibles e instala dependencias transitivas automáticamente.",
+    "sec.auth": "Autenticación",
+    "sec.java": "Gestión de Java",
+    "txt.javaDesc": "Orden de selección del ejecutable Java al iniciar:",
+    "sec.diagnostics": "Diagnóstico de fallos",
+    "txt.diagDesc": "Captura las últimas 128 líneas de log, analiza crash-reports/*.txt y emite el evento crash_report antes de exit.",
+    "sec.rpc": "Servidor JSON-RPC 2.0",
+    "txt.rpcDesc": "Ejecuta zigniter rpc --root <dir> para comunicarse por NDJSON (stdin/stdout) con cancelación instantánea.",
+    "sec.bindings": "Bindings de lenguajes",
+    "txt.bindingsDesc": "Los wrappers oficiales están en bindings/:",
+    "sec.cabi": "Referencia C ABI (include/zigniter.h)",
+    "sec.events": "Eventos y códigos de error"
+  },
+  de: {
+    "ui.searchPlaceholder": "Suche in Doku, CLI, C ABI, RPC...",
+    "ui.onThisPage": "Auf dieser Seite",
+    "nav.gettingStarted": "Erste Schritte",
+    "nav.overview": "Überblick",
+    "nav.quickstart": "Schnellstart & Build",
+    "nav.architecture": "Architektur & Cache",
+    "nav.core": "Engine & Funktionen",
+    "nav.cli": "CLI-Referenz",
+    "nav.loaders": "Mod-Loader",
+    "nav.instances": "Benannte Instanzen",
+    "nav.mrpack": ".mrpack Modpacks",
+    "nav.modrinth": "Modrinth Katalog & Deps",
+    "nav.auth": "Authentifizierung",
+    "nav.java": "Java-Laufzeiten",
+    "nav.diagnostics": "Absturzdiagnose",
+    "nav.integration": "Einbettung & API",
+    "nav.rpc": "JSON-RPC 2.0 Server",
+    "nav.bindings": "Sprach-Bindings",
+    "nav.cabi": "C-ABI-Referenz",
+    "nav.events": "Events & Fehlercodes",
+    "hero.title": "Headless Minecraft: Java Edition Launcher-Engine",
+    "hero.subtitle": "Spieldateien laden & prüfen, Java verwalten, Fabric/Quilt/Forge/NeoForge installieren, .mrpack importieren, Modrinth-Abhängigkeiten auflösen, Abstürze analysieren und per Zig, C ABI, JSON-RPC 2.0, Python, TypeScript oder C# einbetten.",
+    "hero.ctaStart": "Loslegen",
+    "hero.ctaApi": "C ABI & Bindings",
+    "cards.coreTitle": "Schnell & verifiziert",
+    "cards.coreDesc": "Parallele Downloads mit atomarem Schreiben und SHA-1 / SHA-256 / SHA-512 Prüfung.",
+    "cards.loadersTitle": "Loader & Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, .mrpack-Import, Modrinth-Suche & Abhängigkeitsauflösung.",
+    "cards.authTitle": "Microsoft & Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS Auto-Refresh sowie Yggdrasil-Server über authlib-injector.",
+    "cards.embedTitle": "Überall einbettbar",
+    "cards.embedDesc": "Zig-Modul, 35-Symbol C ABI, NDJSON JSON-RPC 2.0 Server sowie Python-, TypeScript- und C#-Bindings.",
+    "sec.quickstart": "Schnellstart & Build",
+    "txt.quickstartIntro": "Mit Zig 0.17.1 bauen. Der Standard-Build erzeugt CLI und Shared Library unter zig-out/.",
+    "txt.helloWorld": "Vorbereiten, starten & importieren in allen unterstützten Sprachen",
+    "sec.architecture": "Architektur & Cache-Struktur",
+    "txt.archIntro": "Gemeinsame Daten liegen unter <root>, jede Instanz isoliert unter <root>/instances/<name>/.",
+    "sec.cli": "CLI-Referenz",
+    "sec.loaders": "Mod-Loader",
+    "txt.loadersDesc": "Unterstützt fabric, quilt, forge (modern v1 & 1.12.2) und neoforge (26.x+ & 1.20.1).",
+    "sec.instances": "Benannte Instanzen",
+    "txt.instancesDesc": "Profile liegen in <root>/instances/<name>/zigniter.instance.json.",
+    "sec.mrpack": ".mrpack Modpacks",
+    "txt.mrpackDesc": "Importiert Modrinth-v1-Archive sicher mit SHA-1 + SHA-512 Prüfung:",
+    "sec.modrinth": "Modrinth Katalog & Abhängigkeitsauflösung",
+    "txt.modrinthDesc": "Projekte suchen, Versionen prüfen und transitive Abhängigkeiten automatisch installieren.",
+    "sec.auth": "Authentifizierung",
+    "sec.java": "Java-Laufzeiten",
+    "txt.javaDesc": "Priorität der Java-Erkennung beim Start:",
+    "sec.diagnostics": "Absturzdiagnose",
+    "txt.diagDesc": "Erfasst die letzten 128 Logzeilen, prüft crash-reports/*.txt und sendet vor exit ein crash_report-Event.",
+    "sec.rpc": "JSON-RPC 2.0 Server",
+    "txt.rpcDesc": "Start über zigniter rpc --root <dir> (NDJSON über stdin/stdout) mit asynchroner Ausführung und sofortigem cancel.",
+    "sec.bindings": "Sprach-Bindings",
+    "txt.bindingsDesc": "Offizielle Wrapper befinden sich unter bindings/:",
+    "sec.cabi": "C-ABI-Referenz (include/zigniter.h)",
+    "sec.events": "Events & Fehlercodes"
+  },
+  fr: {
+    "ui.searchPlaceholder": "Rechercher docs, CLI, C ABI, RPC...",
+    "ui.onThisPage": "Sur cette page",
+    "nav.gettingStarted": "Démarrage",
+    "nav.overview": "Aperçu",
+    "nav.quickstart": "Démarrage rapide & Build",
+    "nav.architecture": "Architecture & Cache",
+    "nav.core": "Moteur & Fonctions",
+    "nav.cli": "Référence CLI",
+    "nav.loaders": "Mod Loaders",
+    "nav.instances": "Instances nommées",
+    "nav.mrpack": "Modpacks .mrpack",
+    "nav.modrinth": "Catalogue Modrinth",
+    "nav.auth": "Authentification",
+    "nav.java": "Environnements Java",
+    "nav.diagnostics": "Diagnostic de crash",
+    "nav.integration": "Intégration & API",
+    "nav.rpc": "Serveur JSON-RPC 2.0",
+    "nav.bindings": "Bindings langages",
+    "nav.cabi": "Référence C ABI",
+    "nav.events": "Événements & Erreurs",
+    "hero.title": "Moteur headless de launcher Minecraft: Java Edition",
+    "hero.subtitle": "Téléchargez et vérifiez les fichiers du jeu, gérez Java, installez Fabric/Quilt/Forge/NeoForge, importez des .mrpack, résolvez les dépendances Modrinth, diagnostiquez les crashs et intégrez via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
+    "hero.ctaStart": "Commencer",
+    "hero.ctaApi": "C ABI & Bindings",
+    "cards.coreTitle": "Rapide & Vérifié",
+    "cards.coreDesc": "Téléchargements concurrents avec écriture atomique et vérification SHA-1 / SHA-256 / SHA-512.",
+    "cards.loadersTitle": "Loaders & Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, import .mrpack, recherche Modrinth et résolution de dépendances.",
+    "cards.authTitle": "Microsoft & Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS auto-refresh, et serveurs Yggdrasil via authlib-injector.",
+    "cards.embedTitle": "Intégration universelle",
+    "cards.embedDesc": "Module Zig, C ABI (35 fonctions), serveur JSON-RPC 2.0 NDJSON et bindings Python / TypeScript / C#.",
+    "sec.quickstart": "Démarrage rapide & Build",
+    "txt.quickstartIntro": "Compilez avec Zig 0.17.1. Le build génère la CLI et la bibliothèque partagée dans zig-out/.",
+    "txt.helloWorld": "Préparer, lancer et importer dans tous les langages supportés",
+    "sec.architecture": "Architecture & Cache partagé",
+    "txt.archIntro": "Les fichiers immuables sont partagés dans <root> tandis que chaque instance est isolée dans <root>/instances/<name>/.",
+    "sec.cli": "Référence CLI",
+    "sec.loaders": "Mod Loaders",
+    "txt.loadersDesc": "Prend en charge fabric, quilt, forge et neoforge.",
+    "sec.instances": "Instances nommées",
+    "txt.instancesDesc": "Les profils sont stockés dans <root>/instances/<name>/zigniter.instance.json.",
+    "sec.mrpack": "Modpacks .mrpack",
+    "txt.mrpackDesc": "Importe les archives Modrinth v1 avec vérification SHA-1 + SHA-512 :",
+    "sec.modrinth": "Catalogue Modrinth & Dépendances",
+    "txt.modrinthDesc": "Recherchez des projets et installez automatiquement leurs dépendances.",
+    "sec.auth": "Authentification",
+    "sec.java": "Gestion Java",
+    "txt.javaDesc": "Ordre de sélection de l'exécutable Java :",
+    "sec.diagnostics": "Diagnostic de crash",
+    "txt.diagDesc": "Capture les 128 dernières lignes de log, inspecte crash-reports/*.txt et émet l'événement crash_report.",
+    "sec.rpc": "Serveur JSON-RPC 2.0",
+    "txt.rpcDesc": "Exécutez zigniter rpc --root <dir> pour communiquer en NDJSON sur stdin/stdout avec annulation immédiate.",
+    "sec.bindings": "Bindings langages",
+    "txt.bindingsDesc": "Les wrappers officiels se trouvent dans bindings/ :",
+    "sec.cabi": "Référence C ABI (include/zigniter.h)",
+    "sec.events": "Événements & Codes d'erreur"
+  },
+  pt: {
+    "ui.searchPlaceholder": "Buscar docs, CLI, C ABI, RPC...",
+    "ui.onThisPage": "Nesta página",
+    "nav.gettingStarted": "Primeiros passos",
+    "nav.overview": "Visão geral",
+    "nav.quickstart": "Início rápido e Build",
+    "nav.architecture": "Arquitetura e Cache",
+    "nav.core": "Motor e Recursos",
+    "nav.cli": "Referência CLI",
+    "nav.loaders": "Mod Loaders",
+    "nav.instances": "Instâncias",
+    "nav.mrpack": "Modpacks .mrpack",
+    "nav.modrinth": "Catálogo Modrinth",
+    "nav.auth": "Autenticação",
+    "nav.java": "Runtimes Java",
+    "nav.diagnostics": "Diagnóstico de crashes",
+    "nav.integration": "Integração e API",
+    "nav.rpc": "Servidor JSON-RPC 2.0",
+    "nav.bindings": "Bindings",
+    "nav.cabi": "Referência C ABI",
+    "nav.events": "Eventos e Erros",
+    "hero.title": "Motor headless de launcher para Minecraft: Java Edition",
+    "hero.subtitle": "Baixe e verifique arquivos do jogo, gerencie Java, instale Fabric/Quilt/Forge/NeoForge, importe modpacks .mrpack, resolva dependências do Modrinth, diagnostique crashes e integre via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
+    "hero.ctaStart": "Começar",
+    "hero.ctaApi": "C ABI e Bindings",
+    "cards.coreTitle": "Rápido e Verificado",
+    "cards.coreDesc": "Downloads concorrentes com escrita atômica e verificação SHA-1 / SHA-256 / SHA-512.",
+    "cards.loadersTitle": "Loaders e Modrinth",
+    "cards.loadersDesc": "Fabric, Quilt, Forge, NeoForge, importação .mrpack, busca no Modrinth e resolução de dependências.",
+    "cards.authTitle": "Microsoft e Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS automático e servidores Yggdrasil via authlib-injector.",
+    "cards.embedTitle": "Embarque em qualquer lugar",
+    "cards.embedDesc": "Módulo Zig, C ABI com 35 funções, servidor JSON-RPC 2.0 e bindings para Python, TypeScript e C#.",
+    "sec.quickstart": "Início rápido e Build",
+    "txt.quickstartIntro": "Compile com Zig 0.17.1. O build padrão gera o CLI e a biblioteca compartilhada em zig-out/.",
+    "txt.helloWorld": "Preparar, iniciar e importar em todas as linguagens suportadas",
+    "sec.architecture": "Arquitetura e Cache compartilhado",
+    "txt.archIntro": "Dados imutáveis ficam em <root>, enquanto cada instância é isolada em <root>/instances/<name>/.",
+    "sec.cli": "Referência CLI",
+    "sec.loaders": "Mod Loaders",
+    "txt.loadersDesc": "Suporta fabric, quilt, forge e neoforge.",
+    "sec.instances": "Instâncias nomeadas",
+    "txt.instancesDesc": "Perfis são salvos em <root>/instances/<name>/zigniter.instance.json.",
+    "sec.mrpack": "Modpacks .mrpack",
+    "txt.mrpackDesc": "Importa arquivos Modrinth v1 com verificação SHA-1 + SHA-512:",
+    "sec.modrinth": "Catálogo Modrinth e Dependências",
+    "txt.modrinthDesc": "Pesquise projetos e instale dependências transitivas automaticamente.",
+    "sec.auth": "Autenticação",
+    "sec.java": "Gerenciamento Java",
+    "txt.javaDesc": "Ordem de prioridade ao escolher o executável Java:",
+    "sec.diagnostics": "Diagnóstico de crashes",
+    "txt.diagDesc": "Captura as últimas 128 linhas de log, verifica crash-reports/*.txt e emite o evento crash_report.",
+    "sec.rpc": "Servidor JSON-RPC 2.0",
+    "txt.rpcDesc": "Execute zigniter rpc --root <dir> para NDJSON em stdin/stdout com cancelamento imediato.",
+    "sec.bindings": "Bindings de linguagens",
+    "txt.bindingsDesc": "Os wrappers oficiais estão em bindings/:",
+    "sec.cabi": "Referência C ABI (include/zigniter.h)",
+    "sec.events": "Eventos e Códigos de erro"
+  },
+  ja: {
+    "ui.searchPlaceholder": "ドキュメント、CLI、C ABI、RPC を検索...",
+    "ui.onThisPage": "このページの内容",
+    "nav.gettingStarted": "はじめに",
+    "nav.overview": "概要",
+    "nav.quickstart": "クイックスタート & ビルド",
+    "nav.architecture": "アーキテクチャ & キャッシュ",
+    "nav.core": "エンジン機能",
+    "nav.cli": "CLI リファレンス",
+    "nav.loaders": "Mod ローダー",
+    "nav.instances": "名前付きインスタンス",
+    "nav.mrpack": ".mrpack モッドパック",
+    "nav.modrinth": "Modrinth カタログ & 依存関係",
+    "nav.auth": "認証",
+    "nav.java": "Java ランタイム",
+    "nav.diagnostics": "クラッシュ診断",
+    "nav.integration": "組み込み & API",
+    "nav.rpc": "JSON-RPC 2.0 サーバー",
+    "nav.bindings": "言語バインディング",
+    "nav.cabi": "C ABI リファレンス",
+    "nav.events": "イベント & エラーコード",
+    "hero.title": "ヘッドレス Minecraft: Java Edition ランチャーエンジン",
+    "hero.subtitle": "ゲームファイルの取得・検証、Java ランタイム管理、Fabric/Quilt/Forge/NeoForge 導入、.mrpack インポート、Modrinth 依存解決、クラッシュ診断を備え、Zig・C ABI・JSON-RPC 2.0・Python・TypeScript・C# から利用できます。",
+    "hero.ctaStart": "はじめる",
+    "hero.ctaApi": "C ABI & バインディング",
+    "cards.coreTitle": "高速・高信頼検証",
+    "cards.coreDesc": "並列ダウンロード、アトミック書き込み、SHA-1 / SHA-256 / SHA-512 検証。",
+    "cards.loadersTitle": "ローダー & Modrinth",
+    "cards.loadersDesc": "Fabric / Quilt / Forge / NeoForge、.mrpack インポート、Modrinth 検索と依存解決。",
+    "cards.authTitle": "Microsoft & Yggdrasil",
+    "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS 自動更新、および authlib-injector 経由の Yggdrasil 対応。",
+    "cards.embedTitle": "あらゆる言語に組み込み",
+    "cards.embedDesc": "Zig モジュール、35 関数の C ABI、NDJSON JSON-RPC 2.0 サーバー、Python / TypeScript / C# バインディング。",
+    "sec.quickstart": "クイックスタート & ビルド",
+    "txt.quickstartIntro": "Zig 0.17.1 でビルドします。デフォルトビルドで CLI と共有ライブラリが zig-out/ に生成されます。",
+    "txt.helloWorld": "対応言語ごとの準備・起動・インポート例",
+    "sec.architecture": "アーキテクチャ & 共有キャッシュ構造",
+    "txt.archIntro": "共通の不変データは <root> に保存され、各インスタンスは <root>/instances/<name>/ に分離されます。",
+    "sec.cli": "CLI リファレンス",
+    "sec.loaders": "Mod ローダー",
+    "txt.loadersDesc": "fabric、quilt、forge、neoforge に対応しています。",
+    "sec.instances": "名前付きインスタンス",
+    "txt.instancesDesc": "プロファイルは <root>/instances/<name>/zigniter.instance.json に保存されます。",
+    "sec.mrpack": ".mrpack モッドパック",
+    "txt.mrpackDesc": "SHA-1 + SHA-512 検証付きで Modrinth v1 アーカイブを安全にインポートします：",
+    "sec.modrinth": "Modrinth カタログ & 依存解決",
+    "txt.modrinthDesc": "プロジェクト検索、互換バージョン取得、推移的依存関係の自動解決を行います。",
+    "sec.auth": "認証",
+    "sec.java": "Java ランタイム管理",
+    "txt.javaDesc": "起動時の Java 実行ファイル探索の優先順位：",
+    "sec.diagnostics": "クラッシュ診断",
+    "txt.diagDesc": "直近 128 行のログを保持し、異常終了時に crash-reports/*.txt を解析して crash_report イベントを通知します。",
+    "sec.rpc": "JSON-RPC 2.0 サーバー",
+    "txt.rpcDesc": "zigniter rpc --root <dir> で stdin/stdout の NDJSON サーバーを起動し、非同期実行と即時 cancel が可能です。",
+    "sec.bindings": "言語バインディング",
+    "txt.bindingsDesc": "公式ラッパーは bindings/ 配下にあります：",
+    "sec.cabi": "C ABI リファレンス (include/zigniter.h)",
+    "sec.events": "イベント & エラーコード"
+  }
+};
+
+// Spoken language switcher
+const spokenSelect = document.getElementById("spokenLang");
+function applySpokenLang(lang) {
+  const dict = I18N[lang] || I18N.en;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.textContent = dict[key];
+  });
+  const si = document.getElementById("searchInput");
+  if (si && dict["ui.searchPlaceholder"]) si.placeholder = dict["ui.searchPlaceholder"];
+  localStorage.setItem("zigniter_lang", lang);
+}
+
+const savedLang = localStorage.getItem("zigniter_lang");
+const browserLang = (navigator.language || "en").slice(0, 2).toLowerCase();
+const initialLang = savedLang && I18N[savedLang] ? savedLang : (I18N[browserLang] ? browserLang : "en");
+spokenSelect.value = initialLang;
+applySpokenLang(initialLang);
+spokenSelect.addEventListener("change", (e) => applySpokenLang(e.target.value));
+
+// Theme switcher
+const themeToggle = document.getElementById("themeToggle");
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  themeToggle.innerHTML = theme === "dark" ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/></svg>` : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/></svg>`;
+  localStorage.setItem("zigniter_theme", theme);
+}
+applyTheme(localStorage.getItem("zigniter_theme") || "dark");
+themeToggle.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+});
+
+// Multi-language code tabs + global code language sync
+const globalCodeSelect = document.getElementById("globalCodeLang");
+function activateLangInBox(box, lang) {
+  const btns = box.querySelectorAll(".tab-btn");
+  const panels = box.querySelectorAll(".tab-panel");
+  const match = Array.from(btns).find((b) => b.dataset.lang === lang);
+  if (!match) return;
+  btns.forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+  panels.forEach((p) => p.classList.toggle("active", p.dataset.lang === lang));
+}
+document.querySelectorAll(".code-tabs").forEach((box) => {
+  box.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const lang = btn.dataset.lang;
+      if (box.dataset.sync === "true") {
+        document.querySelectorAll('.code-tabs[data-sync="true"]').forEach((other) => activateLangInBox(other, lang));
+        if (Array.from(globalCodeSelect.options).some((o) => o.value === lang)) {
+          globalCodeSelect.value = lang;
+          localStorage.setItem("zigniter_code_lang", lang);
+        }
+      } else {
+        activateLangInBox(box, lang);
+      }
+    });
+  });
+});
+const savedCodeLang = localStorage.getItem("zigniter_code_lang");
+if (savedCodeLang) {
+  globalCodeSelect.value = savedCodeLang;
+  document.querySelectorAll('.code-tabs[data-sync="true"]').forEach((box) => activateLangInBox(box, savedCodeLang));
+}
+globalCodeSelect.addEventListener("change", (e) => {
+  const lang = e.target.value;
+  localStorage.setItem("zigniter_code_lang", lang);
+  document.querySelectorAll('.code-tabs[data-sync="true"]').forEach((box) => activateLangInBox(box, lang));
+});
+
+// Copy buttons
+document.querySelectorAll(".copy-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const container = btn.closest(".code-box, .tab-panel");
+    const code = container ? container.querySelector("pre")?.innerText : "";
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      const prev = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    } catch {}
+  });
+});
+
+// Table filters
+function bindFilter(inputId, tableId) {
+  const input = document.getElementById(inputId);
+  const table = document.getElementById(tableId);
+  if (!input || !table) return;
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+}
+bindFilter("rpcFilter", "rpcTable");
+bindFilter("cabiFilter", "cabiTable");
+bindFilter("errFilter", "errTable");
+
+// Mobile drawer
+const sidebar = document.getElementById("sidebar");
+document.getElementById("menuToggle").addEventListener("click", () => {
+  sidebar.classList.toggle("open");
+});
+sidebar.querySelectorAll("a").forEach((a) => {
+  a.addEventListener("click", () => sidebar.classList.remove("open"));
+});
+
+// Right TOC + Scroll-Spy
+const sections = Array.from(document.querySelectorAll("main section[id], main .hero[id]"));
+applySpokenLang(spokenSelect.value);
+
+const navLinks = Array.from(document.querySelectorAll(".sidebar .nav-link"));
+const linkFor = {};
+navLinks.forEach((a) => { linkFor[a.getAttribute("href").slice(1)] = a; });
+let spyId = null, spyQueued = false;
+function spy() {
+  spyQueued = false;
+  const line = 170; // just below the floating header; clicked anchors land at ~100px
+  let current = sections[0];
+  for (const s of sections) {
+    if (s.getBoundingClientRect().top <= line) current = s; else break;
+  }
+  const de = document.documentElement;
+  if (window.innerHeight + window.scrollY >= de.scrollHeight - 4) current = sections[sections.length - 1];
+  if (current.id === spyId) return;
+  spyId = current.id;
+  navLinks.forEach((l) => l.classList.toggle("active", l === linkFor[spyId]));
+  const a = linkFor[spyId];
+  if (a) {
+    const r = a.getBoundingClientRect(), sr = sidebar.getBoundingClientRect();
+    if (r.top < sr.top + 24) sidebar.scrollTop -= sr.top + 24 - r.top;
+    else if (r.bottom > sr.bottom - 24) sidebar.scrollTop += r.bottom - (sr.bottom - 24);
+  }
+}
+const queueSpy = () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } };
+addEventListener("scroll", queueSpy, { passive: true });
+addEventListener("resize", queueSpy);
+addEventListener("load", queueSpy);
+spy();
+
+// Search Modal (Ctrl+K or /)
+const searchModal = document.getElementById("searchModal");
+const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+
+const searchIndex = [];
+sections.forEach((sec) => {
+  const h = sec.querySelector("h1, h2");
+  if (h) searchIndex.push({ title: h.textContent, href: `#${sec.id}`, kind: "Section" });
+});
+document.querySelectorAll("#cabiTable tbody tr").forEach((tr) => {
+  const fn = tr.cells[0]?.textContent?.trim();
+  const grp = tr.cells[1]?.textContent?.trim();
+  if (fn) searchIndex.push({ title: fn, href: "#c-abi", kind: `C ABI · ${grp}` });
+});
+document.querySelectorAll("#rpcTable tbody tr").forEach((tr) => {
+  const m = tr.cells[0]?.textContent?.trim();
+  if (m) searchIndex.push({ title: m, href: "#rpc", kind: "JSON-RPC" });
+});
+document.querySelectorAll("#errTable tbody tr").forEach((tr) => {
+  const code = tr.cells[0]?.textContent?.trim();
+  const sym = tr.cells[1]?.textContent?.trim();
+  if (sym) searchIndex.push({ title: `${sym} (${code})`, href: "#events-errors", kind: "Error Code" });
+});
+
+function renderSearch(query) {
+  const q = query.trim().toLowerCase();
+  const items = (q ? searchIndex.filter((x) => x.title.toLowerCase().includes(q) || x.kind.toLowerCase().includes(q)) : searchIndex).slice(0, 14);
+  searchResults.innerHTML = items.map((item) =>
+    `<a class="search-item" href="${item.href}"><span>${item.title.replace(/</g, "&lt;")}</span><small>${item.kind}</small></a>`
+  ).join("") || `<div style="padding:16px;color:var(--text-muted)">No matches found.</div>`;
+  searchResults.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => searchModal.classList.remove("open"));
+  });
+}
+
+function openSearchModal() {
+  searchModal.classList.add("open");
+  searchInput.value = "";
+  renderSearch("");
+  setTimeout(() => searchInput.focus(), 10);
+}
+document.getElementById("openSearch").addEventListener("click", openSearchModal);
+searchInput.addEventListener("input", () => renderSearch(searchInput.value));
+searchModal.addEventListener("click", (e) => {
+  if (e.target === searchModal) searchModal.classList.remove("open");
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openSearchModal();
+  } else if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+    e.preventDefault();
+    openSearchModal();
+  } else if (e.key === "Escape") {
+    searchModal.classList.remove("open");
+  }
+});
+
+// Custom dropdowns (native <select> stays in the DOM as the source of truth)
+(function () {
+  const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+  const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg>';
+  const closeAll = (except) => document.querySelectorAll(".dd.open").forEach((d) => {
+    if (d !== except) { d.classList.remove("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "false"); }
+  });
+  function enhance(sel, short) {
+    const wrap = document.createElement("div");
+    wrap.className = "dd"; wrap.dataset.for = sel.id;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "dd-btn";
+    btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", sel.getAttribute("aria-label") || sel.title || "");
+    const lab = document.createElement("span");
+    btn.append(lab); btn.insertAdjacentHTML("beforeend", CHEV);
+    const menu = document.createElement("div");
+    menu.className = "dd-menu"; menu.setAttribute("role", "listbox");
+    const opts = Array.from(sel.options).map((o) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "dd-opt"; b.setAttribute("role", "option"); b.dataset.value = o.value;
+      const t = document.createElement("span"); t.textContent = o.textContent;
+      b.append(t); b.insertAdjacentHTML("beforeend", CHECK);
+      menu.append(b); return b;
+    });
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.append(btn, menu, sel);
+    sel.style.display = "none"; sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+
+    const sync = () => {
+      const cur = sel.options[sel.selectedIndex];
+      if (cur) lab.textContent = short ? cur.textContent.split(" · ")[0] : cur.textContent;
+      opts.forEach((b) => {
+        const on = b.dataset.value === sel.value;
+        b.classList.toggle("sel", on); b.setAttribute("aria-selected", String(on));
+      });
+    };
+    // Keep the UI in sync when other code sets select.value programmatically
+    const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    Object.defineProperty(sel, "value", {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) { desc.set.call(this, v); sync(); }
+    });
+    sync();
+
+    const setOpen = (o) => {
+      closeAll(o ? wrap : null);
+      wrap.classList.toggle("open", o);
+      btn.setAttribute("aria-expanded", String(o));
+      if (o) {
+        const s = opts.find((x) => x.classList.contains("sel")) || opts[0];
+        s.focus(); s.scrollIntoView({ block: "nearest" });
+      }
+    };
+    btn.addEventListener("click", () => setOpen(!wrap.classList.contains("open")));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); }
+    });
+    opts.forEach((b) => b.addEventListener("click", () => {
+      if (sel.value !== b.dataset.value) {
+        sel.value = b.dataset.value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      setOpen(false); btn.focus();
+    }));
+    menu.addEventListener("keydown", (e) => {
+      const i = opts.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); opts[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === "Home") { e.preventDefault(); opts[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); opts[opts.length - 1].focus(); }
+      else if (e.key === "Escape") { e.stopPropagation(); setOpen(false); btn.focus(); }
+      else if (e.key === "Tab") { setOpen(false); }
+    });
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target) && wrap.classList.contains("open")) {
+        wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  enhance(document.getElementById("globalCodeLang"), false);
+  enhance(document.getElementById("spokenLang"), true);
+})();
+
+// Reveal-on-scroll
+(function () {
+  const targets = document.querySelectorAll(
+    "section > h2, section > h3, section > p, section > ul, section > ol, section > .callout, section > .code-tabs, section > .code-box, section > .table-tools, section > .table-wrap, .grid .card"
+  );
+  targets.forEach((el, i) => {
+    el.setAttribute("data-reveal", "");
+    if (el.classList.contains("card")) el.style.setProperty("--d", Array.from(el.parentNode.children).indexOf(el) * 0.09 + "s");
+  });
+  if (!("IntersectionObserver" in window)) { targets.forEach((el) => el.classList.add("in")); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+  targets.forEach((el) => io.observe(el));
+})();
+
+// Floating page scrollbar (native one is hidden)
+(function () {
+  const de = document.documentElement;
+  const track = document.createElement("div");
+  track.className = "vscroll";
+  const thumb = document.createElement("div");
+  thumb.className = "vscroll-thumb";
+  track.appendChild(thumb);
+  document.body.appendChild(track);
+  const PAD = 8;
+  let hideT, drag = null;
+  const geo = () => {
+    const vh = de.clientHeight, sh = de.scrollHeight, trackH = vh - PAD * 2;
+    const th = Math.max(48, trackH * vh / sh);
+    return { vh, sh, trackH, th, range: trackH - th, max: sh - vh };
+  };
+  function update() {
+    const g = geo();
+    if (g.max <= 1) { track.style.display = "none"; return; }
+    track.style.display = "";
+    thumb.style.height = g.th + "px";
+    thumb.style.transform = "translateY(" + (PAD + (de.scrollTop / g.max) * g.range) + "px)";
+  }
+  function ping() {
+    track.classList.add("active");
+    clearTimeout(hideT);
+    hideT = setTimeout(() => track.classList.remove("active"), 900);
+  }
+  addEventListener("scroll", () => { update(); ping(); }, { passive: true });
+  addEventListener("resize", update);
+  new ResizeObserver(update).observe(document.body);
+  thumb.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    thumb.setPointerCapture(e.pointerId);
+    drag = { y: e.clientY, top: de.scrollTop };
+    track.classList.add("drag");
+    de.style.scrollBehavior = "auto";
+  });
+  thumb.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const g = geo();
+    de.scrollTop = drag.top + (e.clientY - drag.y) * (g.max / g.range);
+  });
+  const end = () => { if (!drag) return; drag = null; track.classList.remove("drag"); de.style.scrollBehavior = ""; };
+  thumb.addEventListener("pointerup", end);
+  thumb.addEventListener("pointercancel", end);
+  track.addEventListener("pointerdown", (e) => {
+    if (e.target !== track) return;
+    const g = geo();
+    const ratio = (e.clientY - PAD - g.th / 2) / g.range;
+    de.scrollTo({ top: Math.min(1, Math.max(0, ratio)) * g.max, behavior: "smooth" });
+  });
+  update();
+})();
+
+// Smooth (inertial) scrolling: wheel, keyboard and in-page anchors
+(function () {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const de = document.documentElement;
+  de.classList.add("smooth-js");
+  const EASE = 0.1;
+  let target = scrollY, current = scrollY, raf = null;
+  const maxY = () => de.scrollHeight - innerHeight;
+  const clamp = (v) => Math.max(0, Math.min(maxY(), v));
+  function tick() {
+    const diff = target - current;
+    if (Math.abs(diff) < 0.5) { current = target; scrollTo(0, current); raf = null; return; }
+    current += diff * EASE;
+    scrollTo(0, current);
+    raf = requestAnimationFrame(tick);
+  }
+  function go(y) {
+    if (!raf) { current = target = scrollY; }
+    target = clamp(y);
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  // Something else moved the page (scrollbar drag, find-in-page...): resync
+  addEventListener("scroll", () => {
+    if (Math.abs(scrollY - current) > 2) {
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+      current = target = scrollY;
+    }
+  }, { passive: true });
+
+  addEventListener("wheel", (e) => {
+    if (e.ctrlKey || e.defaultPrevented) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    for (let el = e.target; el && el !== document.body && el !== de; el = el.parentElement) {
+      if (el.nodeType !== 1) continue;
+      const cs = getComputedStyle(el);
+      if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+        const down = e.deltaY > 0;
+        if ((down && el.scrollTop + el.clientHeight < el.scrollHeight - 1) || (!down && el.scrollTop > 0)) return;
+      }
+    }
+    e.preventDefault();
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 40; else if (e.deltaMode === 2) dy *= innerHeight;
+    if (!raf) { current = target = scrollY; }
+    go(target + dy);
+  }, { passive: false });
+
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const a = document.activeElement, tag = a ? a.tagName : "";
+    if (/INPUT|TEXTAREA|SELECT/.test(tag) || (a && (a.isContentEditable || a.closest(".dd-menu")))) return;
+    const page = innerHeight * 0.88;
+    let to = null;
+    if (e.key === "ArrowDown") to = (raf ? target : scrollY) + 60;
+    else if (e.key === "ArrowUp") to = (raf ? target : scrollY) - 60;
+    else if (e.key === "PageDown") to = (raf ? target : scrollY) + page;
+    else if (e.key === "PageUp") to = (raf ? target : scrollY) - page;
+    else if (e.key === " " && tag !== "BUTTON" && tag !== "A") to = (raf ? target : scrollY) + (e.shiftKey ? -page : page);
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = maxY();
+    if (to === null) return;
+    e.preventDefault();
+    go(to);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    const el = id && document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    const pad = parseFloat(getComputedStyle(de).scrollPaddingTop) || 0;
+    go(el.getBoundingClientRect().top + scrollY - pad);
+    history.replaceState(null, "", "#" + id);
+  });
+})();
+</script>
+</body>
+</html>
