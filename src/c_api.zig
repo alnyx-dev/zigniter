@@ -929,6 +929,37 @@ const CModrinthInstallOptions = struct {
     include_optional: bool = false,
 };
 
+fn curseForgeJson(
+    comptime Options: type,
+    comptime operation: anytype,
+    wrapper_opt: ?*EngineWrapper,
+    options: ?[*:0]const u8,
+) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const raw = if (options) |ptr| std.mem.span(ptr) else "{}";
+    const parsed = std.json.parseFromSlice(Options, wrapper.engine.allocator, raw, .{
+        .ignore_unknown_fields = true,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -2);
+        return null;
+    };
+    defer parsed.deinit();
+    const result = operation(wrapper.engine, parsed.value) catch |err| {
+        _ = emitFailure(wrapper, err, -33);
+        return null;
+    };
+    defer result.deinit();
+    return jsonCString(result.response) catch null;
+}
+
+export fn zigniter_curseforge_search_json(wrapper: ?*EngineWrapper, options: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    return curseForgeJson(zigniter.curseforge.SearchOptions, zigniter.Engine.searchCurseForge, wrapper, options);
+}
+
+export fn zigniter_curseforge_import_json(wrapper: ?*EngineWrapper, options: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    return curseForgeJson(zigniter.curseforge.ImportOptions, zigniter.Engine.importCurseForge, wrapper, options);
+}
+
 export fn zigniter_modrinth_search_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
     const wrapper = wrapper_opt orelse return null;
     const raw = if (options_c) |ptr| std.mem.span(ptr) else "{}";

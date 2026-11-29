@@ -576,10 +576,19 @@ fn runJavaProcessWithRing(
 ) !i32 {
     const io = eng.io();
     if (eng.isCancelled()) return error.Canceled;
+    const curseforge_key = "CURSEFORGE_API_KEY";
+    var child_env: ?std.process.Environ.Map = null;
+    defer if (child_env) |*env| env.deinit();
+    if (env_map) |env| {
+        if (env.contains(curseforge_key)) {
+            child_env = try env.clone(eng.allocator);
+            _ = child_env.?.swapRemove(curseforge_key);
+        }
+    }
     var child = try std.process.spawn(io, .{
         .argv = argv,
         .cwd = .{ .path = cwd },
-        .environ_map = env_map,
+        .environ_map = if (child_env) |*env| env else env_map,
         .stdin = .ignore,
         .stdout = .pipe,
         .stderr = .pipe,

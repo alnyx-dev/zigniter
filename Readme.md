@@ -1,9 +1,9 @@
-# Zigniter 0.5.0
+# Zigniter 0.6.0
 
 Zigniter is a headless engine for Minecraft: Java Edition launchers. It downloads and verifies game files, manages Java runtimes, installs mod loaders, and starts the game in an isolated instance directory. Use it as a CLI, a native Zig module, or a C ABI library for a launcher written in another language.
 
 - Launch vanilla Minecraft or install Fabric, Quilt, Forge, and NeoForge.
-- Import Modrinth `.mrpack` modpacks, search the Modrinth catalog, and install mods with automatic dependency resolution.
+- Import Modrinth `.mrpack` and CurseForge `.zip` modpacks. Search both catalogs and install Modrinth projects with automatic dependency resolution.
 - Share assets, libraries, version metadata, and Java runtimes across instances. Keep each instance's mods, saves, and settings in its own directory.
 - Sign in with Microsoft device code authentication or a Yggdrasil provider such as Ely.by.
 - Receive progress, actionable crash diagnostics, game output, and process exit codes through the event callback or the JSON-RPC 2.0 server (`zigniter rpc`).
@@ -112,6 +112,26 @@ Use the version ID printed by the installer if it selects a different loader rel
 
 `mod install <instance> <project>` detects the instance's Minecraft version and loader, resolves transitive `required` dependencies (and `optional` dependencies with `--with-optional`) while rejecting incompatible dependencies, and tracks installed items in `<instance>/zigniter.mods.json`.
 
+## CurseForge catalog and modpacks
+
+Set `CURSEFORGE_API_KEY` in the launcher environment or pass `api_key` in the SDK options. The key is used for CurseForge API metadata requests.
+
+```powershell
+.\zig-out\bin\zigniter.exe curseforge search "Create" --type mod --game 1.20.1 --modloader forge
+.\zig-out\bin\zigniter.exe curseforge search "Better Minecraft" --type modpack
+.\zig-out\bin\zigniter.exe curseforge import .\pack.zip --name MyPack --no-optional
+```
+
+The importer reads `manifest.json`, installs the specified Minecraft version and loader, verifies CurseForge files by SHA-1 and size, and applies the archive's overrides. Referenced mods, resource packs, and shaders go into `mods/`, `resourcepacks/`, and `shaderpacks/`.
+
+When a file needs manual download, the CLI prints its destination and a CurseForge link, along with the filename when available, then exits with code 2. Save the files at those paths and rerun the same command. When CurseForge omits file or project metadata, the importer instead gives the project and file IDs, a project link, and a staging directory. Place exactly one downloaded file in the appropriate content subdirectory under that directory. The importer verifies a local file against the CurseForge SHA-1 and size when available. Files whose metadata is unavailable are treated as user-supplied and recorded by their local SHA-512. If the archive is being imported into an existing instance with `--overwrite`, overrides can replace files at the same paths.
+
+Successful imports from either provider record a `pack` baseline in `zigniter.instance.json`. It contains the pack source and version, plus each imported file's path, origin, size, and SHA-512 hash. Existing instance profiles continue to load without a baseline.
+
+The Zig Engine exposes `searchCurseForge` and `importCurseForge`. JSON-RPC methods are `curseforge.search` and `curseforge.import`. C callers use `zigniter_curseforge_search_json` and `zigniter_curseforge_import_json`. Import results report `status` as `imported` or `manual_download_required`, with `manual_files` containing the files to place before retrying.
+
+See the [CurseForge API reference](https://docs.curseforge.com/rest-api/) for API access and filters.
+
 ## JSON-RPC 2.0 server
 
 Run `zigniter rpc --root <dir>` to communicate over line-delimited JSON-RPC 2.0 (`stdin`/`stdout`). Long-running commands execute asynchronously so `cancel` and `shutdown` respond immediately, while engine events stream as `{"jsonrpc":"2.0","method":"event","params":{...}}` notifications.
@@ -184,7 +204,7 @@ int main(void) {
 - `zigniter_save_account`, `zigniter_load_account`, `zigniter_refresh_account`, `zigniter_delete_account`, and `zigniter_list_accounts_json` manage saved accounts under `<root>/accounts/`.
 - `zigniter_import_mrpack_json`, `zigniter_modrinth_search_json`, `zigniter_modrinth_versions_json`, `zigniter_modrinth_install_json`, `zigniter_list_instance_mods_json`, and `zigniter_remove_instance_mod` expose `.mrpack` import and Modrinth catalog/dependency management.
 - `zigniter_diagnose_crash_json` classifies crash logs and reports into structured JSON; live crashes during launch emit `ZIGNITER_EVENT_CRASH_REPORT` automatically.
-- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.5.0"` version string (do not free `zigniter_version()`).
+- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.6.0"` version string (do not free `zigniter_version()`).
 - Release owned strings with `zigniter_free_string` and account data with `zigniter_free_auth_account`. Event text is valid for the duration of the callback and uses `text_len` for its byte length.
 - Serialize operations on each engine handle. `zigniter_cancel` can be called from another thread while an operation is active. A successful launch call reports that the process ran to completion. Read `ZIGNITER_EVENT_EXIT.code` for the game's exit status.
 
@@ -226,3 +246,4 @@ zig build -Dtarget=aarch64-macos -Doptimize=ReleaseFast
 | 0.3 | Microsoft and Yggdrasil authentication |
 | 0.4.0 | Fabric, Quilt, Forge, NeoForge, and named instances |
 | 0.5.0 | `.mrpack` imports, Modrinth catalog & dependencies, crash diagnostics, JSON-RPC, and Python/TypeScript/C# bindings |
+| 0.6.0 | CurseForge catalog and ZIP import, manual download workflow, and per-file baselines for CurseForge and Modrinth packs |

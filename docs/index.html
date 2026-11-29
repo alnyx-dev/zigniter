@@ -5,7 +5,7 @@
   <script>document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 aria-hidden=%22true%22%3E%3Cpath d=%22M16 2 28 9 16 16 4 9Z%22 fill=%22%23ffd98a%22/%3E%3Cpath d=%22M4 9 16 16V30L4 23Z%22 fill=%22%23f5a524%22/%3E%3Cpath d=%22M28 9 16 16V30L28 23Z%22 fill=%22%23c27406%22/%3E%3Cpath d=%22M18 15.5 11.5 22.5H15.5L13.5 28 20.5 20H16.5Z%22 fill=%22%23fff6e0%22/%3E%3C/svg%3E" />
-  <title>Zigniter 0.5.0 — Documentation</title>
+  <title>Zigniter 0.6.0 — Documentation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -331,7 +331,7 @@
     <a href="#overview" class="brand" style="text-decoration:none;">
       <span class="brand-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9 16 16 4 9Z" fill="#ffd98a"/><path d="M4 9 16 16V30L4 23Z" fill="#f5a524"/><path d="M28 9 16 16V30L28 23Z" fill="#c27406"/><path d="M18 15.5 11.5 22.5H15.5L13.5 28 20.5 20H16.5Z" fill="#fff6e0"/></svg></span>
       <span>Zigniter</span>
-      <span class="badge">v0.5.0</span>
+      <span class="badge">v0.6.0</span>
     </a>
   </div>
 
@@ -581,7 +581,7 @@ engine.SaveInstanceJson($$"""{"name":"MyFabric","version_id":"{{versionId}}","ra
 engine.ModrinthInstallJson("""{"instance_name":"MyFabric","project":"sodium"}""");
 engine.LaunchInstance("MyFabric", """{"username":"Steve","offline":true}""");</code></pre></div>
         <div class="tab-panel" data-lang="rpc"><button class="copy-btn" type="button">Copy</button><pre><code>&lt;-- {"jsonrpc":"2.0","id":1,"method":"ping"}
---&gt; {"jsonrpc":"2.0","id":1,"result":{"pong":true,"version":"0.5.0"}}
+--&gt; {"jsonrpc":"2.0","id":1,"result":{"pong":true,"version":"0.6.0"}}
 
 &lt;-- {"jsonrpc":"2.0","id":2,"method":"mrpack.import","params":{"mrpack_path":"pack.mrpack","ram_mb":4096}}
 --&gt; {"jsonrpc":"2.0","method":"event","params":{"type":"stage","current":0,"total":0,"code":0,"text":"Reading modpack manifest"}}
@@ -785,8 +785,8 @@ src/
         <table id="rpcTable">
           <thead><tr><th>Method</th><th>Mode</th><th>Params</th><th>Result</th></tr></thead>
           <tbody>
-            <tr><td><code>ping</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"pong":true,"version":"0.5.0"}</code></td></tr>
-            <tr><td><code>version</code></td><td>Immediate</td><td><code>{}</code></td><td><code>"0.5.0"</code></td></tr>
+            <tr><td><code>ping</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"pong":true,"version":"0.6.0"}</code></td></tr>
+            <tr><td><code>version</code></td><td>Immediate</td><td><code>{}</code></td><td><code>"0.6.0"</code></td></tr>
             <tr><td><code>cancel</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"canceled":true}</code></td></tr>
             <tr><td><code>shutdown</code></td><td>Immediate</td><td><code>{}</code></td><td><code>{"ok":true}</code> (stops server)</td></tr>
             <tr><td><code>offline_uuid</code></td><td>Immediate</td><td><code>{"username"}</code></td><td><code>{"uuid":"..."}</code></td></tr>
@@ -811,6 +811,8 @@ src/
             <tr><td><code>account.refresh</code></td><td>Async Worker</td><td><code>{"account_name"}</code></td><td><code>{"updated":bool,"account":{...}}</code></td></tr>
             <tr><td><code>account.list</code></td><td>Async Worker</td><td><code>{}</code></td><td><code>string[]</code></td></tr>
             <tr><td><code>account.delete</code></td><td>Async Worker</td><td><code>{"account_name"}</code></td><td><code>{"ok":true}</code></td></tr>
+            <tr><td><code>curseforge.search</code></td><td>Async Worker</td><td><code>{query?, project_type?, game_version?, loader?, limit?, offset?, api_key?}</code></td><td><code>{data, pagination}</code></td></tr>
+            <tr><td><code>curseforge.import</code></td><td>Async Worker</td><td><code>{archive_path, instance_name?, include_optional?, ram_mb?, account_name?, overwrite?, api_key?}</code></td><td><code>{status, instance_name, minecraft_version, manual_files, ...}</code></td></tr>
             <tr><td><code>mrpack.import</code></td><td>Async Worker</td><td><code>{"mrpack_path","instance_name","include_optional","ram_mb","account_name","overwrite"}</code></td><td>Import summary JSON</td></tr>
             <tr><td><code>modrinth.search</code></td><td>Async Worker</td><td><code>{"query","project_type","game_version","loader","limit","offset","index"}</code></td><td>SearchResponse JSON</td></tr>
             <tr><td><code>modrinth.versions</code></td><td>Async Worker</td><td><code>{"project","game_version","loader"}</code></td><td><code>Version[]</code></td></tr>
@@ -904,7 +906,7 @@ zigniter_free_string(uuid);</code></pre></div>
             <tr><td><code>zigniter_create(config)</code></td><td>Lifecycle</td><td><code>ZigniterEngine*</code> (free with <code>zigniter_destroy</code>)</td></tr>
             <tr><td><code>zigniter_destroy(engine)</code></td><td>Lifecycle</td><td><code>void</code></td></tr>
             <tr><td><code>zigniter_cancel(engine)</code></td><td>Lifecycle</td><td><code>void</code> (thread-safe)</td></tr>
-            <tr><td><code>zigniter_version()</code></td><td>Lifecycle</td><td>Static <code>"0.5.0"</code> (do NOT free)</td></tr>
+            <tr><td><code>zigniter_version()</code></td><td>Lifecycle</td><td>Static <code>"0.6.0"</code> (do NOT free)</td></tr>
             <tr><td><code>zigniter_free_string(str)</code></td><td>Memory</td><td>Frees owned <code>char*</code></td></tr>
             <tr><td><code>zigniter_free_auth_account(acc)</code></td><td>Memory</td><td>Zeros tokens &amp; frees strings</td></tr>
             <tr><td><code>zigniter_prepare_version(engine, version_id)</code></td><td>Core</td><td><code>int32_t</code> error code</td></tr>
@@ -928,6 +930,8 @@ zigniter_free_string(uuid);</code></pre></div>
             <tr><td><code>zigniter_delete_account(engine, name)</code></td><td>Accounts</td><td><code>int32_t</code></td></tr>
             <tr><td><code>zigniter_list_accounts_json(engine)</code></td><td>Accounts</td><td>Owned JSON array of names</td></tr>
             <tr><td><code>zigniter_import_mrpack_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned import summary JSON</td></tr>
+            <tr><td><code>zigniter_curseforge_search_json(engine, options_json)</code></td><td>CurseForge</td><td>Owned search response JSON</td></tr>
+            <tr><td><code>zigniter_curseforge_import_json(engine, options_json)</code></td><td>CurseForge</td><td>Owned import response JSON with status and manual files</td></tr>
             <tr><td><code>zigniter_modrinth_search_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned search response JSON</td></tr>
             <tr><td><code>zigniter_modrinth_versions_json(engine, project, mc, loader)</code></td><td>Modrinth</td><td>Owned versions array JSON</td></tr>
             <tr><td><code>zigniter_modrinth_install_json(engine, options_json)</code></td><td>Modrinth</td><td>Owned install summary JSON</td></tr>

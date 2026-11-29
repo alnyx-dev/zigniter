@@ -106,6 +106,65 @@ export interface MrpackImportResult {
   overrides_copied: number;
 }
 
+export interface CurseForgeSearchOptions {
+  api_key?: string;
+  query?: string;
+  project_type?: ProjectType | null;
+  game_version?: string;
+  loader?: LoaderKind;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CurseForgeSearchResponse {
+  data: {
+    id: number;
+    gameId: number;
+    name: string;
+    slug: string;
+    summary: string;
+    downloadCount: number;
+    classId?: number;
+    links: { websiteUrl?: string };
+    allowModDistribution?: boolean;
+  }[];
+  pagination: { index: number; pageSize: number; resultCount: number; totalCount: number };
+}
+
+export interface CurseForgeImportOptions extends Omit<MrpackImportOptions, "mrpack_path"> {
+  archive_path: string;
+  api_key?: string;
+}
+
+export interface CurseForgeManualFile {
+  project_id: number;
+  file_id: number;
+  filename?: string;
+  destination: string;
+  destination_kind: "file" | "folder";
+  website_url: string;
+  sha1?: string;
+  size?: number;
+}
+
+export type CurseForgeImportResult = {
+  instance_name: string;
+  minecraft_version: string;
+  files_downloaded: number;
+  files_skipped: number;
+  overrides_copied: number;
+} & ({
+  status: "manual_download_required";
+  version_id?: never;
+  loader?: never;
+  manual_files: CurseForgeManualFile[];
+} | {
+  status: "imported";
+  version_id: string;
+  loader?: { type: LoaderKind; version: string };
+  manual_files: [];
+});
+
 export interface ModrinthSearchOptions {
   query?: string;
   project_type?: ProjectType | null;
@@ -401,6 +460,14 @@ export class ZigniterClient extends EventEmitter {
 
   deleteAccount(accountName: string): Promise<{ ok: boolean }> {
     return this.call("account.delete", { account_name: accountName });
+  }
+
+  searchCurseForge(options: CurseForgeSearchOptions = {}): Promise<CurseForgeSearchResponse> {
+    return this.call("curseforge.search", options as unknown as Record<string, unknown>);
+  }
+
+  importCurseForge(options: CurseForgeImportOptions): Promise<CurseForgeImportResult> {
+    return this.call("curseforge.import", options as unknown as Record<string, unknown>);
   }
 
   importMrpack(options: MrpackImportOptions): Promise<MrpackImportResult> {

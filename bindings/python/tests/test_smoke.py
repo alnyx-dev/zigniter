@@ -15,7 +15,7 @@ from zigniter import (
 
 class SmokeTest(unittest.TestCase):
     def test_helpers_and_profiles(self) -> None:
-        self.assertEqual(library_version(), "0.5.0")
+        self.assertEqual(library_version(), "0.6.0")
         uuid = offline_uuid("Steve")
         self.assertEqual(len(uuid), 36)
 
@@ -46,6 +46,14 @@ class SmokeTest(unittest.TestCase):
 
                 with self.assertRaises(ZigniterError):
                     eng.load_instance("Missing")
+
+    def test_curseforge_abi(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with Engine(Path(tmp)) as eng:
+                with self.assertRaisesRegex(ZigniterError, "CurseForgeApiKeyRequired"):
+                    eng.curseforge_search({"api_key": ""})
+                with self.assertRaises(ZigniterError):
+                    eng.curseforge_import({"archive_path": str(Path(tmp) / "missing.zip")})
 
 
 if __name__ == "__main__":

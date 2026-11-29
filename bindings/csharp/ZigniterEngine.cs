@@ -65,7 +65,7 @@ public sealed class ZigniterEngine : IDisposable
     }
 
     public static string Version =>
-        Marshal.PtrToStringUTF8(NativeMethods.zigniter_version()) ?? "0.5.0";
+        Marshal.PtrToStringUTF8(NativeMethods.zigniter_version()) ?? "0.6.0";
 
     public static string OfflineUuid(string username) =>
         TakeOwnedString(NativeMethods.zigniter_offline_uuid(username))
@@ -335,6 +335,20 @@ public sealed class ZigniterEngine : IDisposable
         _lastError = null;
         return TakeOwnedString(NativeMethods.zigniter_list_accounts_json(RequireHandle()))
             ?? throw new ZigniterException(ZigniterErrorCode.AuthFailed, _lastError);
+    }
+
+    public string CurseForgeSearchJson(string optionsJson = "{}")
+    {
+        _lastError = null;
+        return TakeOwnedString(NativeMethods.zigniter_curseforge_search_json(RequireHandle(), optionsJson))
+            ?? throw new ZigniterException(ZigniterErrorCode.CurseForgeFailed, _lastError);
+    }
+
+    public string CurseForgeImportJson(string optionsJson)
+    {
+        _lastError = null;
+        return TakeOwnedString(NativeMethods.zigniter_curseforge_import_json(RequireHandle(), optionsJson))
+            ?? throw new ZigniterException(ZigniterErrorCode.CurseForgeFailed, _lastError);
     }
 
     public string ImportMrpackJson(string optionsJson)

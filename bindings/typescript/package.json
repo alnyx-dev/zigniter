@@ -1,6 +1,6 @@
 {
   "name": "zigniter",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "TypeScript client for the Zigniter headless Minecraft launcher engine via JSON-RPC 2.0",
   "type": "module",
   "main": "./dist/index.js",

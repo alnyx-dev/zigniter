@@ -12,6 +12,7 @@ pub const java = @import("core/java.zig");
 pub const modloaders = @import("core/modloaders.zig");
 pub const instance = @import("core/instance.zig");
 pub const auth = @import("core/auth.zig");
+pub const curseforge = @import("core/curseforge.zig");
 pub const mrpack = @import("core/mrpack.zig");
 pub const modrinth = @import("core/modrinth.zig");
 pub const diagnostics = @import("core/diagnostics.zig");
@@ -30,6 +31,7 @@ test {
     _ = @import("core/modloaders/fabric.zig");
     _ = @import("core/modloaders/forge.zig");
     _ = @import("core/mrpack.zig");
+    _ = @import("core/curseforge.zig");
     _ = @import("core/modrinth.zig");
     _ = @import("core/diagnostics.zig");
     _ = @import("core/rpc.zig");

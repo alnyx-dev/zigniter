@@ -9,6 +9,7 @@ const java = @import("java.zig");
 const auth = @import("auth.zig");
 const instances = @import("instance.zig");
 const modloaders = @import("modloaders.zig");
+const curseforge = @import("curseforge.zig");
 const mrpack = @import("mrpack.zig");
 const modrinth = @import("modrinth.zig");
 const fabric = @import("modloaders/fabric.zig");
@@ -174,7 +175,7 @@ pub const Engine = struct {
         try tasks.append(a, task);
     }
 
-    fn acquireRootLock(self: *Engine) !std.Io.File {
+    pub fn acquireRootLock(self: *Engine) !std.Io.File {
         const io_handle = self.io();
         const cwd = std.Io.Dir.cwd();
         try cwd.createDirPath(io_handle, self.root_dir);
@@ -578,13 +579,16 @@ pub const Engine = struct {
     }
 
     pub fn installModloaderLocked(self: *Engine, kind: modloaders.Kind, game_version: []const u8, version: ?[]const u8) !modloaders.Installed {
+        const lock = try self.acquireRootLock();
+        defer lock.close(self.io());
+        return self.installModloaderInternal(kind, game_version, version);
+    }
+
+    pub fn installModloaderInternal(self: *Engine, kind: modloaders.Kind, game_version: []const u8, version: ?[]const u8) !modloaders.Installed {
         if (!mojang.isSafeVersionId(game_version)) return error.UnsafePath;
         var arena: std.heap.ArenaAllocator = .init(self.allocator);
         defer arena.deinit();
         const a = arena.allocator();
-        // Installers and prepares share the cache lock across concurrent launcher processes.
-        const lock = try self.acquireRootLock();
-        defer lock.close(self.io());
         self.emitStage("Installing modloader");
         const profile = switch (kind) {
             .fabric, .quilt => try fabric.writeProfileWithCancel(a, self.io(), self.root_dir, kind, game_version, version, &self.cancelled),
@@ -726,6 +730,14 @@ pub const Engine = struct {
 
     pub fn deleteInstance(self: *Engine, name: []const u8) !void {
         try instances.delete(self.allocator, self.io(), self.root_dir, name);
+    }
+
+    pub fn searchCurseForge(self: *Engine, opts: curseforge.SearchOptions) !curseforge.SearchResult {
+        return curseforge.search(self, opts);
+    }
+
+    pub fn importCurseForge(self: *Engine, opts: curseforge.ImportOptions) !curseforge.ImportResult {
+        return curseforge.importModpack(self, opts);
     }
 
     pub fn importMrpack(self: *Engine, opts: mrpack.ImportOptions) !mrpack.ImportResult {

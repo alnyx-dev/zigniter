@@ -4,7 +4,27 @@ const http = @import("http.zig");
 const mojang = @import("mojang.zig");
 const modloaders = @import("modloaders.zig");
 
-const config_file = "zigniter.instance.json";
+pub const config_file = "zigniter.instance.json";
+const config_limit = 32 * 1024 * 1024;
+
+pub const PackFile = struct {
+    path: []const u8,
+    origin: enum { download, manual, override },
+    sha512: ?[]const u8 = null,
+    size: u64 = 0,
+    url: ?[]const u8 = null,
+    project_id: ?u32 = null,
+    file_id: ?u32 = null,
+};
+
+pub const Pack = struct {
+    provider: enum { modrinth, curseforge },
+    name: []const u8,
+    version: []const u8,
+    minecraft_version: []const u8,
+    project_id: ?u32 = null,
+    files: []const PackFile,
+};
 
 pub const Modloader = struct {
     type: modloaders.Kind,
@@ -22,6 +42,7 @@ pub const Config = struct {
     window_width: ?u32 = null,
     window_height: ?u32 = null,
     account_name: ?[]const u8 = null,
+    pack: ?Pack = null,
 };
 
 pub const LaunchOverrides = struct {
@@ -82,13 +103,14 @@ pub fn save(a: std.mem.Allocator, io: std.Io, dir: []const u8, config: Config) !
     defer a.free(path);
     const raw = try std.json.Stringify.valueAlloc(a, config, .{ .whitespace = .indent_2, .emit_null_optional_fields = false });
     defer a.free(raw);
+    if (raw.len > config_limit) return error.InvalidInstance;
     try http.writeFileAtomic(a, io, path, raw);
 }
 
 pub fn load(a: std.mem.Allocator, io: std.Io, dir: []const u8) !std.json.Parsed(Config) {
     const path = try std.fmt.allocPrint(a, "{s}/{s}", .{ dir, config_file });
     defer a.free(path);
-    const raw = try std.Io.Dir.cwd().readFileAlloc(io, path, a, .limited(1024 * 1024));
+    const raw = try std.Io.Dir.cwd().readFileAlloc(io, path, a, .limited(config_limit));
     defer a.free(raw);
     const config = try std.json.parseFromSlice(Config, a, raw, .{
         .allocate = .alloc_always,

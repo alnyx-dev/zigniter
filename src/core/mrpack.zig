@@ -1,10 +1,10 @@
 const std = @import("std");
-const builtin = @import("builtin");
 const engine_mod = @import("engine.zig");
 const mojang = @import("mojang.zig");
 const downloader = @import("downloader.zig");
 const modloaders = @import("modloaders.zig");
 const instances = @import("instance.zig");
+const pack = @import("pack.zig");
 
 pub const Error = error{
     InvalidMrpack,
@@ -68,10 +68,7 @@ pub const Index = struct {
     dependencies: std.json.ArrayHashMap([]const u8) = .{},
 };
 
-const LoaderSpec = struct {
-    kind: modloaders.Kind,
-    version: []const u8,
-};
+const LoaderSpec = pack.LoaderSpec;
 
 fn parseIndex(a: std.mem.Allocator, raw: []const u8) !Index {
     const idx = std.json.parseFromSliceLeaky(Index, a, raw, .{
@@ -109,29 +106,7 @@ fn resolveDependencies(idx: Index) !struct { mc_version: []const u8, loader: ?Lo
     return .{ .mc_version = mc_ver, .loader = found_loader };
 }
 
-pub fn sanitizeInstanceName(a: std.mem.Allocator, raw_name: []const u8) ![]u8 {
-    var out: std.ArrayList(u8) = .empty;
-    errdefer out.deinit(a);
-
-    for (raw_name) |c| {
-        if (std.ascii.isControl(c)) continue;
-        if (std.mem.indexOfScalar(u8, "/\\:<>\"|?*", c) != null) {
-            try out.append(a, '-');
-        } else {
-            try out.append(a, c);
-        }
-    }
-
-    const trimmed = std.mem.trim(u8, out.items, " .");
-    if (trimmed.len == 0) return mojang.Error.UnsafePath;
-    const copy = try a.dupe(u8, trimmed);
-    out.deinit(a);
-    if (!mojang.isSafeVersionId(copy)) {
-        a.free(copy);
-        return mojang.Error.UnsafePath;
-    }
-    return copy;
-}
+pub const sanitizeInstanceName = pack.sanitizeInstanceName;
 
 fn isLoopbackHttpUrl(url: []const u8) bool {
     if (!std.mem.startsWith(u8, url, "http://")) return false;
@@ -154,12 +129,6 @@ fn pickDownloadUrl(downloads: []const []const u8) ?[]const u8 {
     return null;
 }
 
-fn isSafeMrpackFilePath(rel_path: []const u8) bool {
-    if (!mojang.isSafeRelativePath(rel_path)) return false;
-    if (std.ascii.eqlIgnoreCase(rel_path, "zigniter.instance.json")) return false;
-    return true;
-}
-
 fn shouldIncludeFile(file: IndexFile, include_optional: bool) !bool {
     const env = file.env orelse return true;
     const client = env.client orelse return true;
@@ -167,102 +136,6 @@ fn shouldIncludeFile(file: IndexFile, include_optional: bool) !bool {
     if (std.mem.eql(u8, client, "optional")) return include_optional;
     if (std.mem.eql(u8, client, "unsupported")) return false;
     return Error.InvalidMrpack;
-}
-
-fn readIndexFromArchive(a: std.mem.Allocator, io: std.Io, mrpack_path: []const u8) ![]u8 {
-    const file = try std.Io.Dir.cwd().openFile(io, mrpack_path, .{ .mode = .read_only });
-    defer file.close(io);
-
-    var read_buf: [4096]u8 = undefined;
-    var reader = file.reader(io, &read_buf);
-    var iter = try std.zip.Iterator.init(&reader);
-    var filename_buf: [4096]u8 = undefined;
-
-    while (try iter.next()) |entry| {
-        const name = try entry.getFilename(&reader, &filename_buf, .{ .allow_backslashes = true });
-        if (!std.mem.eql(u8, name, "modrinth.index.json")) continue;
-        if (entry.uncompressed_size > 16 * 1024 * 1024) return Error.InvalidMrpack;
-
-        var writer: std.Io.Writer.Allocating = .init(a);
-        defer writer.deinit();
-        try entry.extractTo(&reader, &writer.writer);
-        return try a.dupe(u8, writer.written());
-    }
-
-    return Error.InvalidMrpack;
-}
-
-fn copyOverrideTree(
-    a: std.mem.Allocator,
-    io: std.Io,
-    tmp_dir: std.Io.Dir,
-    subdir_name: []const u8,
-    dest_dir: std.Io.Dir,
-) !usize {
-    var src_dir = tmp_dir.openDir(io, subdir_name, .{ .iterate = true }) catch |err| switch (err) {
-        error.FileNotFound => return 0,
-        else => return err,
-    };
-    defer src_dir.close(io);
-
-    var copied: usize = 0;
-    var walker = try src_dir.walk(a);
-    defer walker.deinit();
-
-    while (try walker.next(io)) |ent| {
-        if (ent.kind != .file) continue;
-        if (!isSafeMrpackFilePath(ent.path)) return mojang.Error.UnsafePath;
-        try src_dir.copyFile(ent.path, dest_dir, ent.path, io, .{ .make_path = true, .replace = true });
-        copied += 1;
-    }
-    return copied;
-}
-
-fn extractOverrides(a: std.mem.Allocator, io: std.Io, mrpack_path: []const u8, instance_dir: []const u8) !usize {
-    const cwd = std.Io.Dir.cwd();
-    try cwd.createDirPath(io, instance_dir);
-
-    var rand_bytes: [4]u8 = undefined;
-    io.random(&rand_bytes);
-    const rand_hex = std.fmt.bytesToHex(rand_bytes, .lower);
-    const tmp_path = try std.fmt.allocPrint(a, "{s}/._zigniter_mrpack_{s}", .{ instance_dir, &rand_hex });
-    defer a.free(tmp_path);
-    defer cwd.deleteTree(io, tmp_path) catch {};
-
-    try cwd.createDirPath(io, tmp_path);
-
-    {
-        var tmp_dir = try cwd.openDir(io, tmp_path, .{ .iterate = true });
-        defer tmp_dir.close(io);
-
-        const archive = try cwd.openFile(io, mrpack_path, .{ .mode = .read_only });
-        defer archive.close(io);
-
-        var read_buf: [4096]u8 = undefined;
-        var reader = archive.reader(io, &read_buf);
-        var iter = try std.zip.Iterator.init(&reader);
-        var filename_buf: [4096]u8 = undefined;
-
-        while (try iter.next()) |entry| {
-            const name = try entry.getFilename(&reader, &filename_buf, .{ .allow_backslashes = true });
-            if (!mojang.isSafeRelativePath(name)) return mojang.Error.UnsafePath;
-            if (std.mem.startsWith(u8, name, "overrides/") or
-                std.mem.startsWith(u8, name, "overrides\\") or
-                std.mem.startsWith(u8, name, "client-overrides/") or
-                std.mem.startsWith(u8, name, "client-overrides\\"))
-            {
-                try entry.extract(&reader, .{ .allow_backslashes = true }, &filename_buf, tmp_dir);
-            }
-        }
-
-        var inst_dir = try cwd.openDir(io, instance_dir, .{});
-        defer inst_dir.close(io);
-
-        var total: usize = 0;
-        total += try copyOverrideTree(a, io, tmp_dir, "overrides", inst_dir);
-        total += try copyOverrideTree(a, io, tmp_dir, "client-overrides", inst_dir);
-        return total;
-    }
 }
 
 pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult {
@@ -275,7 +148,7 @@ pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult
     const a = arena.allocator();
 
     eng.emitStage("Reading modpack manifest");
-    const index_raw = try readIndexFromArchive(a, io, opts.mrpack_path);
+    const index_raw = try pack.readManifest(a, io, opts.mrpack_path, "modrinth.index.json", Error.InvalidMrpack);
     const idx = try parseIndex(a, index_raw);
     const deps = try resolveDependencies(idx);
 
@@ -289,31 +162,28 @@ pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult
     }
 
     const inst_dir = try instances.directory(a, eng.root_dir, instance_name);
-    if (!opts.overwrite) {
-        if (instances.load(a, io, inst_dir)) |existing| {
-            existing.deinit();
-            return error.InstanceAlreadyExists;
-        } else |err| switch (err) {
-            error.FileNotFound => {},
-            else => return err,
-        }
-    }
+    const lock = try eng.acquireRootLock();
+    defer lock.close(io);
+    try pack.checkInstanceDirectory(io, eng.root_dir, instance_name);
+    try pack.checkInstance(a, io, inst_dir, opts.overwrite);
 
     var tasks: std.ArrayList(downloader.Task) = .empty;
-    var seen_paths: std.StringHashMapUnmanaged(void) = .empty;
+    var files: pack.Files = .{};
 
     for (idx.files) |file| {
         if (!try shouldIncludeFile(file, opts.include_optional)) continue;
-        if (!isSafeMrpackFilePath(file.path)) return mojang.Error.UnsafePath;
+        const path = try pack.normalizePath(a, file.path);
 
         const url = pickDownloadUrl(file.downloads) orelse return Error.InvalidMrpack;
         const sha1 = file.hashes.sha1;
         const sha512 = file.hashes.sha512;
         if (sha1 == null and sha512 == null) return Error.InvalidMrpack;
 
-        const dest = try std.fmt.allocPrint(a, "{s}/{s}", .{ inst_dir, file.path });
-        const gop = try seen_paths.getOrPut(a, dest);
-        if (gop.found_existing) continue;
+        const key = try pack.pathKey(a, path);
+        if (files.contains(key)) continue;
+        try pack.checkInstanceFile(io, inst_dir, path);
+        try files.put(a, key, .{ .path = path, .origin = .download, .url = url });
+        const dest = try std.fmt.allocPrint(a, "{s}/{s}", .{ inst_dir, path });
 
         try tasks.append(a, .{
             .url = url,
@@ -324,64 +194,36 @@ pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult
         });
     }
 
-    var version_id: []const u8 = deps.mc_version;
-    var loader_kind: ?modloaders.Kind = null;
-    var loader_version: ?[]const u8 = null;
-
-    if (deps.loader) |ldr| {
-        const installed = try eng.installModloaderLocked(ldr.kind, deps.mc_version, ldr.version);
-        errdefer installed.deinit(eng.allocator);
-        version_id = try a.dupe(u8, installed.id);
-        loader_kind = ldr.kind;
-        loader_version = try a.dupe(u8, installed.loader_version);
-        installed.deinit(eng.allocator);
-    } else {
-        try eng.prepareVersionLocked(deps.mc_version);
-    }
-
-    if (eng.isCancelled()) return error.Canceled;
-
-    var dl_stats: downloader.Stats = .{ .total = 0, .downloaded = 0, .skipped = 0, .bytes_downloaded = 0 };
-    if (tasks.items.len > 0) {
-        var stage_buf: [160]u8 = undefined;
-        const msg = try std.fmt.bufPrint(&stage_buf, "Downloading modpack files ({d} entries)", .{tasks.items.len});
-        eng.emitStage(msg);
-
-        dl_stats = try downloader.downloadAll(eng.allocator, io, tasks.items, .{
-            .concurrency = eng.max_concurrent_downloads,
-            .on_progress = engine_mod.Engine.onDownloadProgress,
-            .on_failure = engine_mod.Engine.onDownloadFailure,
-            .userdata = eng,
-            .cancel_flag = &eng.cancelled,
-        });
-    }
-
-    if (eng.isCancelled()) return error.Canceled;
-
-    eng.emitStage("Extracting modpack overrides");
-    const overrides_copied = try extractOverrides(a, io, opts.mrpack_path, inst_dir);
-
-    try instances.save(a, io, inst_dir, .{
+    const profile = try pack.prepare(a, eng, deps.mc_version, deps.loader);
+    const dl_stats = try pack.download(eng, tasks.items);
+    const overrides_copied = try pack.finalize(a, eng, opts.mrpack_path, inst_dir, &.{ "overrides", "client-overrides" }, &files, .{
         .name = instance_name,
-        .version_id = version_id,
-        .modloader = if (loader_kind) |k| .{ .type = k, .version = loader_version.? } else null,
+        .version_id = profile.version_id,
+        .modloader = profile.loader,
         .ram_mb = opts.ram_mb,
         .account_name = opts.account_name,
+        .pack = .{
+            .provider = .modrinth,
+            .name = idx.name,
+            .version = idx.versionId,
+            .minecraft_version = deps.mc_version,
+            .files = &.{},
+        },
     });
 
     const out_name = try eng.allocator.dupe(u8, instance_name);
     errdefer eng.allocator.free(out_name);
-    const out_ver = try eng.allocator.dupe(u8, version_id);
+    const out_ver = try eng.allocator.dupe(u8, profile.version_id);
     errdefer eng.allocator.free(out_ver);
     const out_mc = try eng.allocator.dupe(u8, deps.mc_version);
     errdefer eng.allocator.free(out_mc);
-    const out_loader_ver: ?[]u8 = if (loader_version) |lv| try eng.allocator.dupe(u8, lv) else null;
+    const out_loader_ver: ?[]u8 = if (profile.loader) |loader| try eng.allocator.dupe(u8, loader.version) else null;
 
     return .{
         .instance_name = out_name,
         .version_id = out_ver,
         .minecraft_version = out_mc,
-        .loader_kind = loader_kind,
+        .loader_kind = if (profile.loader) |loader| loader.type else null,
         .loader_version = out_loader_ver,
         .files_downloaded = dl_stats.downloaded,
         .files_skipped = dl_stats.skipped,
@@ -389,94 +231,8 @@ pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult
     };
 }
 
-fn testCrc32(data: []const u8) u32 {
-    var crc: u32 = 0xFFFF_FFFF;
-    for (data) |byte| {
-        crc ^= byte;
-        for (0..8) |_| {
-            const mask = @as(u32, 0) -% (crc & 1);
-            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
-        }
-    }
-    return ~crc;
-}
-
-const ZipEntryInput = struct {
-    name: []const u8,
-    data: []const u8,
-};
-
-fn buildStoreZip(a: std.mem.Allocator, entries: []const ZipEntryInput) ![]u8 {
-    var out: std.ArrayList(u8) = .empty;
-    errdefer out.deinit(a);
-
-    const CentralEntry = struct {
-        name: []const u8,
-        crc: u32,
-        len: u32,
-        offset: u32,
-    };
-    var central: std.ArrayList(CentralEntry) = .empty;
-    defer central.deinit(a);
-
-    for (entries) |ent| {
-        const offset: u32 = @intCast(out.items.len);
-        const crc = testCrc32(ent.data);
-        const len: u32 = @intCast(ent.data.len);
-        const nlen: u16 = @intCast(ent.name.len);
-
-        try out.appendSlice(a, &.{ 0x50, 0x4b, 0x03, 0x04 }); // local header
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 20)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0))); // store
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, crc)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, len)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, len)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, nlen)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, ent.name);
-        try out.appendSlice(a, ent.data);
-
-        try central.append(a, .{ .name = ent.name, .crc = crc, .len = len, .offset = offset });
-    }
-
-    const cd_offset: u32 = @intCast(out.items.len);
-    for (central.items) |c| {
-        const nlen: u16 = @intCast(c.name.len);
-        try out.appendSlice(a, &.{ 0x50, 0x4b, 0x01, 0x02 });
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 20)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 20)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, c.crc)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, c.len)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, c.len)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, nlen)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, 0)));
-        try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, c.offset)));
-        try out.appendSlice(a, c.name);
-    }
-
-    const cd_size: u32 = @intCast(out.items.len - cd_offset);
-    const count: u16 = @intCast(central.items.len);
-    try out.appendSlice(a, &.{ 0x50, 0x4b, 0x05, 0x06 });
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, count)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, count)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, cd_size)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u32, cd_offset)));
-    try out.appendSlice(a, &std.mem.toBytes(std.mem.nativeToLittle(u16, 0)));
-    return try out.toOwnedSlice(a);
-}
+const pack_test = @import("pack_test.zig");
+const buildStoreZip = pack_test.buildStoreZip;
 
 test "mrpack parses dependencies, filters client env and sanitizes instance names" {
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
@@ -542,7 +298,11 @@ test "extractOverrides applies client-overrides over overrides and rejects zip s
     const inst_dir = try std.fmt.allocPrint(a, "{s}/inst", .{root});
     defer a.free(inst_dir);
 
-    const copied = try extractOverrides(a, io, mrpack_path, inst_dir);
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    var files: pack.Files = .{};
+    const roots = &.{ "overrides", "client-overrides" };
+    const copied = try pack.extractOverrides(arena.allocator(), io, mrpack_path, inst_dir, roots, &files);
     try std.testing.expectEqual(@as(usize, 3), copied);
 
     const settings = try tmp.dir.readFileAlloc(io, "inst/config/settings.txt", a, .limited(64));
@@ -562,7 +322,7 @@ test "extractOverrides applies client-overrides over overrides and rejects zip s
     try tmp.dir.writeFile(io, .{ .sub_path = "evil.mrpack", .data = evil_zip });
     const evil_path = try std.fmt.allocPrint(a, "{s}/evil.mrpack", .{root});
     defer a.free(evil_path);
-    try std.testing.expectError(error.ZipBadFilename, extractOverrides(a, io, evil_path, inst_dir));
+    try std.testing.expectError(error.ZipBadFilename, pack.extractOverrides(arena.allocator(), io, evil_path, inst_dir, roots, &files));
 
     const reserved_zip = try buildStoreZip(a, &.{
         .{ .name = "overrides/zigniter.instance.json", .data = "{}" },
@@ -571,7 +331,7 @@ test "extractOverrides applies client-overrides over overrides and rejects zip s
     try tmp.dir.writeFile(io, .{ .sub_path = "reserved.mrpack", .data = reserved_zip });
     const reserved_path = try std.fmt.allocPrint(a, "{s}/reserved.mrpack", .{root});
     defer a.free(reserved_path);
-    try std.testing.expectError(mojang.Error.UnsafePath, extractOverrides(a, io, reserved_path, inst_dir));
+    try std.testing.expectError(mojang.Error.UnsafePath, pack.extractOverrides(arena.allocator(), io, reserved_path, inst_dir, roots, &files));
 }
 
 test "importModpack integrates end-to-end with local cached Quilt version and overrides" {
@@ -583,35 +343,12 @@ test "importModpack integrates end-to-end with local cached Quilt version and ov
     const root = try tmp.dir.realPathFileAlloc(io, ".", a);
     defer a.free(root);
 
-    const runtime_dir = "runtimes/jre-legacy";
-    const executable_path = runtime_dir ++ "/" ++ switch (builtin.os.tag) {
-        .windows => "bin/java.exe",
-        else => "bin/java",
-    };
+    try pack_test.cacheVanilla(a, io, tmp.dir);
     const loader_id = "quilt-loader-0.30.2-test-game";
-    for ([_][]const u8{
-        "versions/test-game",
-        "versions/" ++ loader_id,
-        "assets/indexes",
-        runtime_dir ++ "/bin",
-    }) |dir| try tmp.dir.createDirPath(io, dir);
-
-    const index_json = "{\"objects\":{}}";
-    var digest: [20]u8 = undefined;
-    std.crypto.hash.Sha1.hash(index_json, &digest, .{});
-    const hash = std.fmt.bytesToHex(digest, .lower);
-    const parent_json = try std.fmt.allocPrint(a,
-        \\{{"id":"test-game","mainClass":"Vanilla","assetIndex":{{"id":"fixture","sha1":"{s}","size":{d},"url":""}}}}
-    , .{ &hash, index_json.len });
-    defer a.free(parent_json);
-    try tmp.dir.writeFile(io, .{ .sub_path = "assets/indexes/fixture.json", .data = index_json });
-    try tmp.dir.writeFile(io, .{ .sub_path = "versions/test-game/test-game.json", .data = parent_json });
-    try tmp.dir.writeFile(io, .{ .sub_path = "versions/test-game/test-game.jar", .data = "local artifact" });
+    try tmp.dir.createDirPath(io, "versions/" ++ loader_id);
     try tmp.dir.writeFile(io, .{ .sub_path = "versions/" ++ loader_id ++ "/" ++ loader_id ++ ".json", .data =
         \\{"id":"quilt-loader-0.30.2-test-game","inheritsFrom":"test-game","mainClass":"Quilt"}
     });
-    try tmp.dir.writeFile(io, .{ .sub_path = executable_path, .data = "" });
-    try tmp.dir.writeFile(io, .{ .sub_path = runtime_dir ++ "/.zigniter-stamp", .data = "major=8\nfixture" });
 
     // Pre-populate a verified mod file to test skip + sha512 verification without network
     const mod_bytes = "fake-mod-jar";
@@ -630,6 +367,7 @@ test "importModpack integrates end-to-end with local cached Quilt version and ov
         \\  "formatVersion": 1,
         \\  "game": "minecraft",
         \\  "name": "PackTest",
+        \\  "versionId": "release-1",
         \\  "files": [
         \\    {{
         \\      "path": "mods/sample.jar",
@@ -673,4 +411,12 @@ test "importModpack integrates end-to-end with local cached Quilt version and ov
     defer loaded.deinit();
     try std.testing.expectEqual(@as(?u32, 3072), loaded.value.ram_mb);
     try std.testing.expectEqual(modloaders.Kind.quilt, loaded.value.modloader.?.type);
+    const baseline = loaded.value.pack.?;
+    try std.testing.expectEqual(.modrinth, baseline.provider);
+    try std.testing.expectEqualStrings("release-1", baseline.version);
+    try std.testing.expectEqual(@as(usize, 2), baseline.files.len);
+    try std.testing.expectEqualStrings("mods/sample.jar", baseline.files[0].path);
+    try std.testing.expectEqualStrings(&mod_sha512_hex, baseline.files[0].sha512.?);
+    try std.testing.expectEqual(.override, baseline.files[1].origin);
+    try std.testing.expectEqualStrings("config/pack.cfg", baseline.files[1].path);
 }

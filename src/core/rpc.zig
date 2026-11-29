@@ -5,6 +5,7 @@ const mojang = @import("mojang.zig");
 const auth = @import("auth.zig");
 const modloaders = @import("modloaders.zig");
 const instance = @import("instance.zig");
+const curseforge = @import("curseforge.zig");
 const mrpack = @import("mrpack.zig");
 const modrinth = @import("modrinth.zig");
 const diagnostics = @import("diagnostics.zig");
@@ -420,6 +421,16 @@ fn dispatchMethod(
         const p = try parseParams(P, a, params_opt);
         try eng.deleteAccount(p.account_name);
         if (id) |req_id| try server.sendResultValue(req_id, .{ .ok = true });
+    } else if (std.mem.eql(u8, method, "curseforge.search")) {
+        const opts = try parseParams(curseforge.SearchOptions, a, params_opt);
+        const result = try eng.searchCurseForge(opts);
+        defer result.deinit();
+        if (id) |req_id| try server.sendResultValue(req_id, result.response);
+    } else if (std.mem.eql(u8, method, "curseforge.import")) {
+        const opts = try parseParams(curseforge.ImportOptions, a, params_opt);
+        const result = try eng.importCurseForge(opts);
+        defer result.deinit();
+        if (id) |req_id| try server.sendResultValue(req_id, result.response);
     } else if (std.mem.eql(u8, method, "mrpack.import")) {
         const P = struct {
             mrpack_path: []const u8,

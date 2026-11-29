@@ -51,7 +51,8 @@ typedef enum {
     ZIGNITER_ERR_INSTANCE_FAILED            = -29,
     ZIGNITER_ERR_SHA512_MISMATCH            = -30,
     ZIGNITER_ERR_MRPACK_FAILED              = -31,
-    ZIGNITER_ERR_MODRINTH_FAILED            = -32
+    ZIGNITER_ERR_MODRINTH_FAILED            = -32,
+    ZIGNITER_ERR_CURSEFORGE_FAILED          = -33
 } ZigniterErrorCode;
 
 typedef enum {
@@ -193,6 +194,12 @@ int32_t zigniter_delete_instance(ZigniterEngine* engine, const char* name);
 // options_json requires "mrpack_path"; optional fields: "instance_name", "include_optional", "ram_mb", "account_name", "overwrite".
 // Returns an owned JSON summary (caller frees via zigniter_free_string) or NULL on error.
 char* zigniter_import_mrpack_json(ZigniterEngine* engine, const char* options_json);
+
+// CurseForge operations use CURSEFORGE_API_KEY or an explicit "api_key".
+// Import requires "archive_path" and returns "manual_download_required" with steps when needed.
+// Free non-NULL results with zigniter_free_string.
+char* zigniter_curseforge_search_json(ZigniterEngine* engine, const char* options_json);
+char* zigniter_curseforge_import_json(ZigniterEngine* engine, const char* options_json);
 
 // Modrinth catalog & instance mod management (caller frees returned strings via zigniter_free_string).
 // search options_json fields: "query", "project_type", "game_version", "loader", "limit", "offset", "index".

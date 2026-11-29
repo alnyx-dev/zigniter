@@ -16,6 +16,7 @@ const Command = enum {
     versions,
     loaders,
     mrpack,
+    curseforge,
     mod,
     rpc,
 };
@@ -29,6 +30,7 @@ const AuthSubcommand = enum {
 };
 
 const InstanceSubcommand = enum { create, list, launch, info, delete };
+const CurseForgeSubcommand = enum { search, import };
 const MrpackSubcommand = enum { import };
 const ModSubcommand = enum { search, versions, install, list, remove };
 
@@ -40,6 +42,8 @@ const CliOptions = struct {
     saw_name_flag: bool = false,
     mrpack_sub: ?MrpackSubcommand = null,
     mrpack_path: ?[]const u8 = null,
+    curseforge_sub: ?CurseForgeSubcommand = null,
+    curseforge_arg: ?[]const u8 = null,
     mod_sub: ?ModSubcommand = null,
     mod_arg1: ?[]const u8 = null,
     mod_arg2: ?[]const u8 = null,
@@ -91,6 +95,7 @@ const CliParseError = error{
     InvalidModloader,
     InvalidInstanceSubcommand,
     InvalidMrpackSubcommand,
+    InvalidCurseForgeSubcommand,
     InvalidModSubcommand,
     InvalidProjectType,
     InvalidLimitValue,
@@ -242,6 +247,9 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
             } else if (!saw_cmd and std.mem.eql(u8, arg, "mrpack")) {
                 opts.cmd = .mrpack;
                 saw_cmd = true;
+            } else if (!saw_cmd and std.mem.eql(u8, arg, "curseforge")) {
+                opts.cmd = .curseforge;
+                saw_cmd = true;
             } else if (!saw_cmd and std.mem.eql(u8, arg, "mod")) {
                 opts.cmd = .mod;
                 saw_cmd = true;
@@ -252,6 +260,10 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
                 opts.mrpack_sub = std.meta.stringToEnum(MrpackSubcommand, arg) orelse return error.InvalidMrpackSubcommand;
             } else if (opts.cmd == .mrpack and opts.mrpack_path == null) {
                 opts.mrpack_path = arg;
+            } else if (opts.cmd == .curseforge and opts.curseforge_sub == null) {
+                opts.curseforge_sub = std.meta.stringToEnum(CurseForgeSubcommand, arg) orelse return error.InvalidCurseForgeSubcommand;
+            } else if (opts.cmd == .curseforge and opts.curseforge_arg == null) {
+                opts.curseforge_arg = arg;
             } else if (opts.cmd == .mod and opts.mod_sub == null) {
                 opts.mod_sub = std.meta.stringToEnum(ModSubcommand, arg) orelse return error.InvalidModSubcommand;
             } else if (opts.cmd == .mod and opts.mod_arg1 == null) {
@@ -339,6 +351,20 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
     if (opts.cmd == .mrpack) {
         if (opts.offline or opts.saw_version) return error.UnexpectedArgument;
         if (opts.mrpack_sub == null or opts.mrpack_path == null) return error.UnexpectedArgument;
+    } else if (opts.cmd == .curseforge) {
+        const sub = opts.curseforge_sub orelse return error.InvalidCurseForgeSubcommand;
+        if (opts.offline or opts.saw_version or opts.mod_version_id != null or opts.with_optional)
+            return error.UnexpectedArgument;
+        switch (sub) {
+            .search => {
+                if (opts.no_optional or opts.overwrite or opts.saw_name_flag or opts.saw_ram or opts.account_name != null)
+                    return error.UnexpectedArgument;
+            },
+            .import => {
+                if (opts.curseforge_arg == null or opts.mod_type != null or opts.mod_game_version != null or
+                    opts.loader_kind != null or opts.mod_limit != 20) return error.UnexpectedArgument;
+            },
+        }
     } else if (opts.no_optional or opts.overwrite or opts.saw_name_flag) {
         return error.UnexpectedArgument;
     }
@@ -350,7 +376,7 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
             .versions, .list => if (opts.mod_arg1 == null or opts.mod_arg2 != null) return error.UnexpectedArgument,
             .install, .remove => if (opts.mod_arg1 == null or opts.mod_arg2 == null) return error.UnexpectedArgument,
         }
-    } else if (opts.mod_type != null or opts.mod_game_version != null or opts.mod_version_id != null or opts.with_optional or opts.mod_limit != 20) {
+    } else if (opts.cmd != .curseforge and (opts.mod_type != null or opts.mod_game_version != null or opts.mod_version_id != null or opts.with_optional or opts.mod_limit != 20)) {
         return error.UnexpectedArgument;
     }
     if (opts.loader_version != null) {
@@ -449,6 +475,8 @@ fn printUsage() void {
         \\  instance info <name>              Print an instance profile JSON
         \\  instance delete <name>            Delete a named instance
         \\  instance launch <name> [version]   Launch a named instance with optional overrides
+        \\  curseforge search [query]         Search CurseForge (CURSEFORGE_API_KEY)
+        \\  curseforge import <file.zip>      Import a CurseForge modpack into an instance
         \\  mrpack import <file.mrpack>       Import a Modrinth modpack into an instance
         \\  mod search [query]                Search Modrinth projects
         \\  mod versions <project>            List compatible Modrinth project versions
@@ -474,12 +502,12 @@ fn printUsage() void {
         \\  --jvm-arg <argument>              Add a JVM argument (repeatable)
         \\  --game-arg <argument>             Add a game argument (repeatable)
         \\  --offline                         Launch with cached files and credentials
-        \\  --name <name>                     Override instance name for mrpack import
-        \\  --no-optional                     Skip optional mods during mrpack import
-        \\  --overwrite                       Replace existing instance metadata on mrpack import
+        \\  --name <name>                     Override instance name for modpack import
+        \\  --no-optional                     Skip optional files during modpack import
+        \\  --overwrite                       Allow import into an existing instance
         \\  --game <version>                  Filter Modrinth query or override game version
         \\  --version <id>                    Pin Modrinth version ID on mod install
-        \\  --type <mod|resourcepack|shader|modpack>  Modrinth project type
+        \\  --type <mod|resourcepack|shader|modpack>  Catalog project type
         \\  --limit <1..100>                  Max search results (default: 20)
         \\  --with-optional                   Also install optional Modrinth dependencies
         \\
@@ -577,6 +605,13 @@ pub fn main(init: std.process.Init) !u8 {
             return 1;
         };
         return 0;
+    }
+
+    if (opts.cmd == .curseforge) {
+        return runCurseForge(engine, opts) catch |err| {
+            std.debug.print("\n[ERROR] curseforge failed: {s}\n", .{@errorName(err)});
+            return 1;
+        };
     }
 
     if (opts.cmd == .versions or opts.cmd == .loaders or opts.cmd == .install or opts.cmd == .instance or opts.cmd == .mrpack or opts.cmd == .mod) {
@@ -804,6 +839,58 @@ pub fn main(init: std.process.Init) !u8 {
     }
 
     try std.Io.File.stdout().writeStreamingAll(io, "\nZigniter finished successfully!\n");
+    return 0;
+}
+
+fn runCurseForge(engine: *zigniter.Engine, opts: CliOptions) !u8 {
+    var buffer: [4096]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(engine.io(), &buffer);
+    const writer = &stdout.interface;
+    switch (opts.curseforge_sub.?) {
+        .search => {
+            const project_type = std.meta.stringToEnum(zigniter.curseforge.ProjectType, @tagName(opts.mod_type orelse .mod)) orelse
+                return error.InvalidProjectType;
+            const result = try engine.searchCurseForge(.{
+                .query = opts.curseforge_arg orelse "",
+                .project_type = project_type,
+                .game_version = opts.mod_game_version,
+                .loader = opts.loader_kind,
+                .limit = opts.mod_limit,
+            });
+            defer result.deinit();
+            for (result.response.data) |project| {
+                try writer.print("{s}\t{d}\t{d}\t{s}\n", .{ project.slug, project.id, project.downloadCount, project.name });
+            }
+        },
+        .import => {
+            const result = try engine.importCurseForge(.{
+                .archive_path = opts.curseforge_arg.?,
+                .instance_name = opts.instance_name,
+                .include_optional = !opts.no_optional,
+                .ram_mb = if (opts.saw_ram) opts.ram_mb else null,
+                .account_name = opts.account_name,
+                .overwrite = opts.overwrite,
+            });
+            defer result.deinit();
+            switch (result.response.status) {
+                .imported => try writer.print("{s}\t{s}\n", .{ result.response.instance_name, result.response.version_id.? }),
+                .manual_download_required => {
+                    try writer.writeAll("Download the listed CurseForge files and run the import again.\n");
+                    for (result.response.manual_files) |file| {
+                        const filename = file.filename orelse "Filename unavailable";
+                        try writer.print("{s} (project {d}, file {d})\n  {s}\n", .{ filename, file.project_id, file.file_id, file.website_url });
+                        switch (file.destination_kind) {
+                            .file => try writer.print("  Save to {s}\n", .{file.destination}),
+                            .folder => try writer.print("  Place one file in mods/, resourcepacks/, or shaderpacks/ under {s}\n", .{file.destination}),
+                        }
+                    }
+                    try writer.flush();
+                    return 2;
+                },
+            }
+        },
+    }
+    try writer.flush();
     return 0;
 }
 
@@ -1063,6 +1150,16 @@ test "CLI accepts a pinned modloader and explicit named instance settings" {
 
     try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "instance", "create", "Vanilla", "1.21.1", "--loader", "0.16.0" }));
     try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "prepare", "1.21.1", "--width", "800", "--height", "600" }));
+
+    const cf_search = try parseArgs(a, &.{ "zigniter", "curseforge", "search", "sodium", "--game", "1.21.1", "--modloader", "fabric" });
+    try std.testing.expectEqual(Command.curseforge, cf_search.cmd);
+    try std.testing.expectEqual(CurseForgeSubcommand.search, cf_search.curseforge_sub.?);
+    try std.testing.expectEqualStrings("sodium", cf_search.curseforge_arg.?);
+    const cf_import = try parseArgs(a, &.{ "zigniter", "curseforge", "import", "pack.zip", "--name", "Example", "--no-optional" });
+    try std.testing.expectEqual(CurseForgeSubcommand.import, cf_import.curseforge_sub.?);
+    try std.testing.expectEqualStrings("pack.zip", cf_import.curseforge_arg.?);
+    try std.testing.expect(cf_import.no_optional);
+    try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "curseforge", "import" }));
 
     const mr = try parseArgs(a, &.{ "zigniter", "mrpack", "import", "pack.mrpack", "--name", "MyPack", "--no-optional", "--overwrite", "--ram", "6144" });
     try std.testing.expectEqual(Command.mrpack, mr.cmd);

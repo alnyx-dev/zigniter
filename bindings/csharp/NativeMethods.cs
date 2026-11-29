@@ -45,6 +45,7 @@ public enum ZigniterErrorCode
     Sha512Mismatch = -30,
     MrpackFailed = -31,
     ModrinthFailed = -32,
+    CurseForgeFailed = -33,
 }
 
 public enum ZigniterAuthProvider
@@ -223,6 +224,12 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibName, StringMarshalling = StringMarshalling.Utf8)]
     internal static partial IntPtr zigniter_import_mrpack_json(IntPtr engine, string optionsJson);
+
+    [LibraryImport(LibName, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial IntPtr zigniter_curseforge_search_json(IntPtr engine, string optionsJson);
+
+    [LibraryImport(LibName, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial IntPtr zigniter_curseforge_import_json(IntPtr engine, string optionsJson);
 
     [LibraryImport(LibName, StringMarshalling = StringMarshalling.Utf8)]
     internal static partial IntPtr zigniter_modrinth_search_json(IntPtr engine, string optionsJson);

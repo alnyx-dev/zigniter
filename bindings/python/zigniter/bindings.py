@@ -50,6 +50,7 @@ class ErrorCode(IntEnum):
     SHA512_MISMATCH = -30
     MRPACK_FAILED = -31
     MODRINTH_FAILED = -32
+    CURSEFORGE_FAILED = -33
 
 
 class AuthProvider(IntEnum):
@@ -285,6 +286,12 @@ def _load_lib(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
 
     lib.zigniter_offline_uuid.argtypes = [ctypes.c_char_p]
     lib.zigniter_offline_uuid.restype = ctypes.c_void_p
+
+    lib.zigniter_curseforge_search_json.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    lib.zigniter_curseforge_search_json.restype = ctypes.c_void_p
+
+    lib.zigniter_curseforge_import_json.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    lib.zigniter_curseforge_import_json.restype = ctypes.c_void_p
 
     lib.zigniter_import_mrpack_json.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     lib.zigniter_import_mrpack_json.restype = ctypes.c_void_p
@@ -626,6 +633,24 @@ class Engine:
         raw = _take_owned_str(self._lib, self._lib.zigniter_list_accounts_json(self._require_handle()))
         if raw is None:
             raise ZigniterError(ErrorCode.AUTH_FAILED, self._last_error)
+        return json.loads(raw)
+
+    def curseforge_search(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Search the CurseForge catalog."""
+        self._last_error = ""
+        payload = json.dumps(options or {}).encode("utf-8")
+        raw = _take_owned_str(self._lib, self._lib.zigniter_curseforge_search_json(self._require_handle(), payload))
+        if raw is None:
+            raise ZigniterError(ErrorCode.CURSEFORGE_FAILED, self._last_error)
+        return json.loads(raw)
+
+    def curseforge_import(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Import a CurseForge ZIP or return the files needed to complete it manually."""
+        self._last_error = ""
+        payload = json.dumps(options).encode("utf-8")
+        raw = _take_owned_str(self._lib, self._lib.zigniter_curseforge_import_json(self._require_handle(), payload))
+        if raw is None:
+            raise ZigniterError(ErrorCode.CURSEFORGE_FAILED, self._last_error)
         return json.loads(raw)
 
     def import_mrpack(self, options: dict[str, Any]) -> dict[str, Any]:
