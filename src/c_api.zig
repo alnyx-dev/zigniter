@@ -152,6 +152,19 @@ fn mapErrorCode(err: anyerror, fallback: i32) i32 {
         error.InvalidMavenCoordinate => -2,
         error.UnsupportedGameVersion, error.LoaderVersionNotFound => -28,
         error.InvalidInstance, error.InstanceAlreadyExists => -29,
+        error.Sha512Mismatch => -30,
+        error.InvalidMrpack,
+        error.UnsupportedMrpackFormat,
+        error.MrpackMissingMinecraft,
+        error.MrpackMultipleLoaders,
+        => -31,
+        error.ModrinthProjectNotFound,
+        error.ModrinthVersionNotFound,
+        error.IncompatibleModDependency,
+        error.InvalidModrinthResponse,
+        error.CyclicModDependency,
+        error.UnsafeDownloadUrl,
+        => -32,
         else => fallback,
     };
 }
@@ -606,7 +619,7 @@ const CJsonLaunchOptions = struct {
 };
 
 export fn zigniter_version() callconv(.c) [*:0]const u8 {
-    return "0.4.0";
+    return "0.5.0";
 }
 
 export fn zigniter_launch_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) i32 {
@@ -835,6 +848,243 @@ export fn zigniter_delete_instance(wrapper_opt: ?*EngineWrapper, name_c: ?[*:0]c
     return 0;
 }
 
+const CMrpackImportOptions = struct {
+    mrpack_path: []const u8,
+    instance_name: ?[]const u8 = null,
+    include_optional: bool = true,
+    ram_mb: ?u32 = null,
+    account_name: ?[]const u8 = null,
+    overwrite: bool = false,
+};
+
+export fn zigniter_import_mrpack_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const raw_ptr = options_c orelse {
+        _ = emitInvalidArg(wrapper, -2, "NullOptionsJson");
+        return null;
+    };
+    const raw = std.mem.span(raw_ptr);
+    const parsed = std.json.parseFromSlice(CMrpackImportOptions, wrapper.engine.allocator, raw, .{
+        .ignore_unknown_fields = true,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -2);
+        return null;
+    };
+    defer parsed.deinit();
+
+    const v = parsed.value;
+    if (v.mrpack_path.len == 0) {
+        _ = emitInvalidArg(wrapper, -2, "InvalidMrpackPath");
+        return null;
+    }
+
+    const res = wrapper.engine.importMrpack(.{
+        .mrpack_path = v.mrpack_path,
+        .instance_name = v.instance_name,
+        .include_optional = v.include_optional,
+        .ram_mb = v.ram_mb,
+        .account_name = v.account_name,
+        .overwrite = v.overwrite,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -31);
+        return null;
+    };
+    defer res.deinit(wrapper.engine.allocator);
+
+    return jsonCString(.{
+        .instance_name = res.instance_name,
+        .version_id = res.version_id,
+        .minecraft_version = res.minecraft_version,
+        .loader_kind = if (res.loader_kind) |k| @tagName(k) else null,
+        .loader_version = res.loader_version,
+        .files_downloaded = res.files_downloaded,
+        .files_skipped = res.files_skipped,
+        .overrides_copied = res.overrides_copied,
+    }) catch null;
+}
+
+const CModrinthSearchOptions = struct {
+    query: []const u8 = "",
+    project_type: ?zigniter.modrinth.ProjectType = .mod,
+    game_version: ?[]const u8 = null,
+    loader: ?zigniter.modloaders.Kind = null,
+    limit: u32 = 20,
+    offset: u32 = 0,
+    index: []const u8 = "relevance",
+};
+
+const CModrinthInstallOptions = struct {
+    instance_name: []const u8,
+    project: []const u8,
+    version_id: ?[]const u8 = null,
+    project_type: zigniter.modrinth.ProjectType = .mod,
+    game_version: ?[]const u8 = null,
+    loader: ?zigniter.modloaders.Kind = null,
+    include_optional: bool = false,
+};
+
+export fn zigniter_modrinth_search_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const raw = if (options_c) |ptr| std.mem.span(ptr) else "{}";
+    const slice = if (raw.len == 0) "{}" else raw;
+    const parsed = std.json.parseFromSlice(CModrinthSearchOptions, wrapper.engine.allocator, slice, .{
+        .ignore_unknown_fields = true,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -2);
+        return null;
+    };
+    defer parsed.deinit();
+
+    const v = parsed.value;
+    const res = wrapper.engine.searchModrinth(.{
+        .query = v.query,
+        .project_type = v.project_type,
+        .game_version = v.game_version,
+        .loader = v.loader,
+        .limit = v.limit,
+        .offset = v.offset,
+        .index = v.index,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -32);
+        return null;
+    };
+    defer res.deinit();
+    return jsonCString(res.response) catch null;
+}
+
+export fn zigniter_modrinth_versions_json(
+    wrapper_opt: ?*EngineWrapper,
+    project_c: ?[*:0]const u8,
+    game_version_c: ?[*:0]const u8,
+    loader_c: ?[*:0]const u8,
+) callconv(.c) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const proj_ptr = project_c orelse {
+        _ = emitInvalidArg(wrapper, -2, "InvalidProject");
+        return null;
+    };
+    const proj = std.mem.span(proj_ptr);
+    if (proj.len == 0) {
+        _ = emitInvalidArg(wrapper, -2, "InvalidProject");
+        return null;
+    }
+
+    const gv: ?[]const u8 = if (game_version_c) |p| blk: {
+        const s = std.mem.span(p);
+        break :blk if (s.len > 0) s else null;
+    } else null;
+
+    const ldr: ?zigniter.modloaders.Kind = if (loader_c) |p| blk: {
+        const s = std.mem.span(p);
+        if (s.len == 0) break :blk null;
+        break :blk std.meta.stringToEnum(zigniter.modloaders.Kind, s) orelse {
+            _ = emitInvalidArg(wrapper, -2, "InvalidLoader");
+            return null;
+        };
+    } else null;
+
+    const vers = wrapper.engine.listModrinthVersions(proj, gv, ldr) catch |err| {
+        _ = emitFailure(wrapper, err, -32);
+        return null;
+    };
+    defer vers.deinit();
+    return jsonCString(vers.items) catch null;
+}
+
+export fn zigniter_modrinth_install_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const raw_ptr = options_c orelse {
+        _ = emitInvalidArg(wrapper, -2, "NullOptionsJson");
+        return null;
+    };
+    const raw = std.mem.span(raw_ptr);
+    const parsed = std.json.parseFromSlice(CModrinthInstallOptions, wrapper.engine.allocator, raw, .{
+        .ignore_unknown_fields = true,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -2);
+        return null;
+    };
+    defer parsed.deinit();
+
+    const v = parsed.value;
+    if (v.instance_name.len == 0 or v.project.len == 0) {
+        _ = emitInvalidArg(wrapper, -2, "InvalidModrinthInstallArgs");
+        return null;
+    }
+
+    const res = wrapper.engine.installModrinthProject(.{
+        .instance_name = v.instance_name,
+        .project = v.project,
+        .version_id = v.version_id,
+        .project_type = v.project_type,
+        .game_version = v.game_version,
+        .loader = v.loader,
+        .include_optional = v.include_optional,
+    }) catch |err| {
+        _ = emitFailure(wrapper, err, -32);
+        return null;
+    };
+    defer res.deinit();
+
+    return jsonCString(.{
+        .installed = res.installed,
+        .downloaded = res.downloaded,
+        .skipped = res.skipped,
+    }) catch null;
+}
+
+export fn zigniter_list_instance_mods_json(wrapper_opt: ?*EngineWrapper, instance_c: ?[*:0]const u8) callconv(.c) ?[*:0]u8 {
+    const wrapper = wrapper_opt orelse return null;
+    const name_ptr = instance_c orelse {
+        _ = emitInvalidArg(wrapper, -2, "InvalidInstanceName");
+        return null;
+    };
+    const name = std.mem.span(name_ptr);
+    if (name.len == 0) {
+        _ = emitInvalidArg(wrapper, -2, "InvalidInstanceName");
+        return null;
+    }
+
+    const list = wrapper.engine.listInstanceMods(name) catch |err| {
+        _ = emitFailure(wrapper, err, -29);
+        return null;
+    };
+    defer list.deinit();
+    return jsonCString(list.items) catch null;
+}
+
+export fn zigniter_remove_instance_mod(
+    wrapper_opt: ?*EngineWrapper,
+    instance_c: ?[*:0]const u8,
+    target_c: ?[*:0]const u8,
+) callconv(.c) i32 {
+    const wrapper = wrapper_opt orelse return -1;
+    const inst_ptr = instance_c orelse return emitInvalidArg(wrapper, -2, "InvalidInstanceName");
+    const target_ptr = target_c orelse return emitInvalidArg(wrapper, -2, "InvalidModTarget");
+    const inst = std.mem.span(inst_ptr);
+    const target = std.mem.span(target_ptr);
+    if (inst.len == 0 or target.len == 0) return emitInvalidArg(wrapper, -2, "InvalidArg");
+
+    wrapper.engine.removeInstanceMod(inst, target) catch |err| return emitFailure(wrapper, err, -32);
+    return 0;
+}
+
+export fn zigniter_diagnose_crash_json(
+    log_text_c: ?[*:0]const u8,
+    exit_code: i32,
+    ram_mb: u32,
+) callconv(.c) ?[*:0]u8 {
+    const ptr = log_text_c orelse return null;
+    const text = std.mem.span(ptr);
+    var arena: std.heap.ArenaAllocator = .init(std.heap.c_allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    const diag = zigniter.diagnostics.analyzeText(a, text, exit_code, null, ram_mb) catch return null;
+    const json = zigniter.diagnostics.formatJson(a, diag) catch return null;
+    return dupeCString(json) catch null;
+}
+
 export fn zigniter_find_system_java(wrapper_opt: ?*EngineWrapper, major_version: u32) callconv(.c) ?[*:0]u8 {
     const wrapper = wrapper_opt orelse return null;
     const path = wrapper.engine.findSystemJava(major_version) orelse return null;
@@ -1009,7 +1259,7 @@ test "C-ABI accounts, delete instance, launch_json validation and helpers" {
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", a);
     defer a.free(root);
 
-    try std.testing.expectEqualStrings("0.4.0", std.mem.span(zigniter_version()));
+    try std.testing.expectEqualStrings("0.5.0", std.mem.span(zigniter_version()));
 
     const uuid_ptr = zigniter_offline_uuid("Steve") orelse return error.TestUnexpectedResult;
     defer zigniter_free_string(uuid_ptr);
@@ -1066,4 +1316,21 @@ test "C-ABI accounts, delete instance, launch_json validation and helpers" {
     if (zigniter_find_system_java(engine, 25)) |java_ptr| {
         zigniter_free_string(java_ptr);
     }
+
+    try std.testing.expect(zigniter_import_mrpack_json(engine, "{\"mrpack_path\":\"\"}") == null);
+    try std.testing.expect(zigniter_import_mrpack_json(engine, "{\"mrpack_path\":\"missing.mrpack\"}") == null);
+
+    try std.testing.expect(zigniter_modrinth_versions_json(engine, "", null, null) == null);
+    try std.testing.expect(zigniter_modrinth_versions_json(engine, "sodium", null, "unknown") == null);
+    try std.testing.expect(zigniter_modrinth_install_json(engine, "{\"instance_name\":\"\",\"project\":\"sodium\"}") == null);
+
+    try std.testing.expectEqual(@as(i32, 0), zigniter_save_instance_json(engine, "{\"name\":\"ModInst\",\"version_id\":\"1.21.1\"}"));
+    const empty_mods = zigniter_list_instance_mods_json(engine, "ModInst") orelse return error.TestUnexpectedResult;
+    defer zigniter_free_string(empty_mods);
+    try std.testing.expectEqualStrings("[]", std.mem.span(empty_mods));
+    try std.testing.expectEqual(@as(i32, -32), zigniter_remove_instance_mod(engine, "ModInst", "missing"));
+
+    const crash_json = zigniter_diagnose_crash_json("java.lang.OutOfMemoryError: Java heap space", 1, 2048) orelse return error.TestUnexpectedResult;
+    defer zigniter_free_string(crash_json);
+    try std.testing.expect(std.mem.indexOf(u8, std.mem.span(crash_json), "out_of_memory") != null);
 }

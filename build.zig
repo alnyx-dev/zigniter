@@ -37,7 +37,7 @@ pub fn build(b: *std.Build) void {
         .linkage = linkage,
         .root_module = capi_mod,
         .version = if (target.result.os.tag != .windows and versioned_lib)
-            .{ .major = 0, .minor = 4, .patch = 0 }
+            .{ .major = 0, .minor = 5, .patch = 0 }
         else
             null,
     });

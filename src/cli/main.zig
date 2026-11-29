@@ -15,6 +15,9 @@ const Command = enum {
     instance,
     versions,
     loaders,
+    mrpack,
+    mod,
+    rpc,
 };
 
 const AuthSubcommand = enum {
@@ -26,12 +29,26 @@ const AuthSubcommand = enum {
 };
 
 const InstanceSubcommand = enum { create, list, launch, info, delete };
+const MrpackSubcommand = enum { import };
+const ModSubcommand = enum { search, versions, install, list, remove };
 
 const CliOptions = struct {
     cmd: Command = .prepare,
     auth_sub: ?AuthSubcommand = null,
     instance_sub: ?InstanceSubcommand = null,
     instance_name: ?[]const u8 = null,
+    mrpack_sub: ?MrpackSubcommand = null,
+    mrpack_path: ?[]const u8 = null,
+    mod_sub: ?ModSubcommand = null,
+    mod_arg1: ?[]const u8 = null,
+    mod_arg2: ?[]const u8 = null,
+    mod_type: ?zigniter.modrinth.ProjectType = null,
+    mod_game_version: ?[]const u8 = null,
+    mod_version_id: ?[]const u8 = null,
+    mod_limit: u32 = 20,
+    with_optional: bool = false,
+    no_optional: bool = false,
+    overwrite: bool = false,
     loader_kind: ?zigniter.modloaders.Kind = null,
     loader_version: ?[]const u8 = null,
     jvm_args: std.ArrayList([]const u8) = .empty,
@@ -72,6 +89,10 @@ const CliParseError = error{
     MissingAuthArguments,
     InvalidModloader,
     InvalidInstanceSubcommand,
+    InvalidMrpackSubcommand,
+    InvalidModSubcommand,
+    InvalidProjectType,
+    InvalidLimitValue,
     InvalidWindowSize,
     OutOfMemory,
 };
@@ -133,6 +154,33 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
             i += 1;
             if (i >= args.len) return error.MissingFlagValue;
             opts.instance_dir = args[i];
+        } else if (std.mem.eql(u8, arg, "--name")) {
+            i += 1;
+            if (i >= args.len) return error.MissingFlagValue;
+            opts.instance_name = args[i];
+        } else if (std.mem.eql(u8, arg, "--no-optional")) {
+            opts.no_optional = true;
+        } else if (std.mem.eql(u8, arg, "--overwrite")) {
+            opts.overwrite = true;
+        } else if (std.mem.eql(u8, arg, "--with-optional")) {
+            opts.with_optional = true;
+        } else if (std.mem.eql(u8, arg, "--game")) {
+            i += 1;
+            if (i >= args.len) return error.MissingFlagValue;
+            opts.mod_game_version = args[i];
+        } else if (std.mem.eql(u8, arg, "--version")) {
+            i += 1;
+            if (i >= args.len) return error.MissingFlagValue;
+            opts.mod_version_id = args[i];
+        } else if (std.mem.eql(u8, arg, "--type")) {
+            i += 1;
+            if (i >= args.len) return error.MissingFlagValue;
+            opts.mod_type = std.meta.stringToEnum(zigniter.modrinth.ProjectType, args[i]) orelse return error.InvalidProjectType;
+        } else if (std.mem.eql(u8, arg, "--limit")) {
+            i += 1;
+            if (i >= args.len) return error.MissingFlagValue;
+            opts.mod_limit = std.fmt.parseInt(u32, args[i], 10) catch return error.InvalidLimitValue;
+            if (opts.mod_limit == 0 or opts.mod_limit > 100) return error.InvalidLimitValue;
         } else if (std.mem.eql(u8, arg, "--ram")) {
             i += 1;
             if (i >= args.len) return error.MissingFlagValue;
@@ -189,6 +237,25 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
             } else if (!saw_cmd and std.mem.eql(u8, arg, "loaders")) {
                 opts.cmd = .loaders;
                 saw_cmd = true;
+            } else if (!saw_cmd and std.mem.eql(u8, arg, "mrpack")) {
+                opts.cmd = .mrpack;
+                saw_cmd = true;
+            } else if (!saw_cmd and std.mem.eql(u8, arg, "mod")) {
+                opts.cmd = .mod;
+                saw_cmd = true;
+            } else if (!saw_cmd and std.mem.eql(u8, arg, "rpc")) {
+                opts.cmd = .rpc;
+                saw_cmd = true;
+            } else if (opts.cmd == .mrpack and opts.mrpack_sub == null) {
+                opts.mrpack_sub = std.meta.stringToEnum(MrpackSubcommand, arg) orelse return error.InvalidMrpackSubcommand;
+            } else if (opts.cmd == .mrpack and opts.mrpack_path == null) {
+                opts.mrpack_path = arg;
+            } else if (opts.cmd == .mod and opts.mod_sub == null) {
+                opts.mod_sub = std.meta.stringToEnum(ModSubcommand, arg) orelse return error.InvalidModSubcommand;
+            } else if (opts.cmd == .mod and opts.mod_arg1 == null) {
+                opts.mod_arg1 = arg;
+            } else if (opts.cmd == .mod and opts.mod_arg2 == null) {
+                opts.mod_arg2 = arg;
             } else if ((opts.cmd == .install or opts.cmd == .loaders) and opts.loader_kind == null) {
                 opts.loader_kind = std.meta.stringToEnum(zigniter.modloaders.Kind, arg) orelse return error.InvalidModloader;
             } else if (opts.cmd == .instance and opts.instance_sub == null) {
@@ -243,7 +310,10 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
         }
     }
 
-    if ((opts.cmd == .java or opts.cmd == .versions) and opts.offline) {
+    if ((opts.cmd == .java or opts.cmd == .versions or opts.cmd == .rpc) and opts.offline) {
+        return error.UnexpectedArgument;
+    }
+    if (opts.cmd == .rpc and opts.saw_version) {
         return error.UnexpectedArgument;
     }
     if ((opts.cmd == .install or opts.cmd == .loaders) and (opts.loader_kind == null or !opts.saw_version or opts.offline)) {
@@ -263,6 +333,23 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
         if ((sub == .list or sub == .info or sub == .delete) and opts.saw_version) return error.UnexpectedArgument;
         if (sub != .list and opts.instance_name == null) return error.UnexpectedArgument;
         if (sub == .create and opts.loader_kind != null and !opts.saw_version) return error.UnexpectedArgument;
+    }
+    if (opts.cmd == .mrpack) {
+        if (opts.offline or opts.saw_version) return error.UnexpectedArgument;
+        if (opts.mrpack_sub == null or opts.mrpack_path == null) return error.UnexpectedArgument;
+    } else if (opts.no_optional or opts.overwrite or (opts.instance_name != null and opts.cmd != .instance)) {
+        return error.UnexpectedArgument;
+    }
+    if (opts.cmd == .mod) {
+        if (opts.offline or opts.saw_version) return error.UnexpectedArgument;
+        const sub = opts.mod_sub orelse return error.InvalidModSubcommand;
+        switch (sub) {
+            .search => if (opts.mod_arg2 != null) return error.UnexpectedArgument,
+            .versions, .list => if (opts.mod_arg1 == null or opts.mod_arg2 != null) return error.UnexpectedArgument,
+            .install, .remove => if (opts.mod_arg1 == null or opts.mod_arg2 == null) return error.UnexpectedArgument,
+        }
+    } else if (opts.mod_type != null or opts.mod_game_version != null or opts.mod_version_id != null or opts.with_optional or opts.mod_limit != 20) {
+        return error.UnexpectedArgument;
     }
     if (opts.loader_version != null) {
         const allow_loader = opts.cmd == .install or (opts.cmd == .instance and opts.instance_sub == .create and opts.loader_kind != null);
@@ -312,6 +399,29 @@ fn onEvent(event: zigniter.Event, userdata: ?*anyopaque) void {
         },
         .err => std.debug.print("[ERROR {d}] {s}\n", .{ event.code, event.text }),
         .auth_code => {},
+        .crash_report => {
+            var stack_buf: [8192]u8 = undefined;
+            var fba = std.heap.FixedBufferAllocator.init(&stack_buf);
+            const CrashView = struct {
+                category: []const u8,
+                summary: []const u8,
+                suggestion: []const u8,
+                crash_report_path: ?[]const u8 = null,
+                evidence: ?[]const u8 = null,
+            };
+            if (std.json.parseFromSlice(CrashView, fba.allocator(), event.text, .{ .ignore_unknown_fields = true })) |parsed| {
+                const v = parsed.value;
+                std.debug.print("\n[CRASH] Category: {s}\n[CRASH] Summary: {s}\n[CRASH] Suggestion: {s}\n", .{
+                    v.category,
+                    v.summary,
+                    v.suggestion,
+                });
+                if (v.evidence) |ev| std.debug.print("[CRASH] Evidence: {s}\n", .{ev});
+                if (v.crash_report_path) |rp| std.debug.print("[CRASH] Report: {s}\n", .{rp});
+            } else |_| {
+                std.debug.print("\n[CRASH] {s}\n", .{event.text});
+            }
+        },
     }
 }
 
@@ -337,6 +447,13 @@ fn printUsage() void {
         \\  instance info <name>              Print an instance profile JSON
         \\  instance delete <name>            Delete a named instance
         \\  instance launch <name> [version]   Launch a named instance with optional overrides
+        \\  mrpack import <file.mrpack>       Import a Modrinth modpack into an instance
+        \\  mod search [query]                Search Modrinth projects
+        \\  mod versions <project>            List compatible Modrinth project versions
+        \\  mod install <instance> <project>  Install a Modrinth mod/pack item with dependencies
+        \\  mod list <instance>               List tracked Modrinth content in an instance
+        \\  mod remove <instance> <target>    Remove a tracked Modrinth item by ID or filename
+        \\  rpc                               Run JSON-RPC 2.0 server over stdin/stdout
         \\  java [major]                      Check for compatible system Java (default: 25)
         \\  auth ms                           Sign in with a Microsoft device code
         \\  auth yggdrasil <url>              Sign in with a Yggdrasil provider
@@ -355,6 +472,14 @@ fn printUsage() void {
         \\  --jvm-arg <argument>              Add a JVM argument (repeatable)
         \\  --game-arg <argument>             Add a game argument (repeatable)
         \\  --offline                         Launch with cached files and credentials
+        \\  --name <name>                     Override instance name for mrpack import
+        \\  --no-optional                     Skip optional mods during mrpack import
+        \\  --overwrite                       Replace existing instance metadata on mrpack import
+        \\  --game <version>                  Filter Modrinth query or override game version
+        \\  --version <id>                    Pin Modrinth version ID on mod install
+        \\  --type <mod|resourcepack|shader|modpack>  Modrinth project type
+        \\  --limit <1..100>                  Max search results (default: 20)
+        \\  --with-optional                   Also install optional Modrinth dependencies
         \\
         \\Account options:
         \\  --username <name>                 Player or Yggdrasil login name (default: Player)
@@ -444,7 +569,15 @@ pub fn main(init: std.process.Init) !u8 {
     });
     defer engine.deinit();
 
-    if (opts.cmd == .versions or opts.cmd == .loaders or opts.cmd == .install or opts.cmd == .instance) {
+    if (opts.cmd == .rpc) {
+        zigniter.rpc.serveStdio(engine) catch |err| {
+            std.debug.print("\n[ERROR] rpc failed: {s}\n", .{@errorName(err)});
+            return 1;
+        };
+        return 0;
+    }
+
+    if (opts.cmd == .versions or opts.cmd == .loaders or opts.cmd == .install or opts.cmd == .instance or opts.cmd == .mrpack or opts.cmd == .mod) {
         runProfileCommand(engine, opts) catch |err| {
             std.debug.print("\n[ERROR] {s} failed: {s}\n", .{ @tagName(opts.cmd), @errorName(err) });
             return 1;
@@ -710,6 +843,66 @@ fn runProfileCommand(engine: *zigniter.Engine, opts: CliOptions) !void {
         const installed = try engine.installModloader(opts.loader_kind.?, opts.version, opts.loader_version);
         defer installed.deinit(a);
         try writer.print("{s}\n", .{installed.id});
+    } else if (opts.cmd == .mrpack) {
+        const imported = try engine.importMrpack(.{
+            .mrpack_path = opts.mrpack_path.?,
+            .instance_name = opts.instance_name,
+            .include_optional = !opts.no_optional,
+            .ram_mb = if (opts.saw_ram) opts.ram_mb else null,
+            .account_name = opts.account_name,
+            .overwrite = opts.overwrite,
+        });
+        defer imported.deinit(a);
+        try writer.print("{s}\t{s}\n", .{ imported.instance_name, imported.version_id });
+    } else if (opts.cmd == .mod) {
+        switch (opts.mod_sub.?) {
+            .search => {
+                const res = try engine.searchModrinth(.{
+                    .query = opts.mod_arg1 orelse "",
+                    .project_type = opts.mod_type orelse .mod,
+                    .game_version = opts.mod_game_version,
+                    .loader = opts.loader_kind,
+                    .limit = opts.mod_limit,
+                });
+                defer res.deinit();
+                for (res.response.hits) |hit| {
+                    try writer.print("{s}\t{s}\t{d}\t{s}\n", .{ hit.slug, hit.project_id, hit.downloads, hit.title });
+                }
+            },
+            .versions => {
+                const vers = try engine.listModrinthVersions(opts.mod_arg1.?, opts.mod_game_version, opts.loader_kind);
+                defer vers.deinit();
+                for (vers.items) |v| {
+                    try writer.print("{s}\t{s}\t{s}\n", .{ v.id, v.version_number, v.version_type });
+                }
+            },
+            .install => {
+                const res = try engine.installModrinthProject(.{
+                    .instance_name = opts.mod_arg1.?,
+                    .project = opts.mod_arg2.?,
+                    .version_id = opts.mod_version_id,
+                    .project_type = opts.mod_type orelse .mod,
+                    .game_version = opts.mod_game_version,
+                    .loader = opts.loader_kind,
+                    .include_optional = opts.with_optional,
+                });
+                defer res.deinit();
+                for (res.installed) |item| {
+                    try writer.print("{s}\t{s}\t{s}\n", .{ item.project_id, item.version_number, item.filename });
+                }
+            },
+            .list => {
+                const list = try engine.listInstanceMods(opts.mod_arg1.?);
+                defer list.deinit();
+                for (list.items) |item| {
+                    try writer.print("{s}\t{s}\t{s}\t{s}\n", .{ item.project_id, @tagName(item.project_type), item.version_number, item.filename });
+                }
+            },
+            .remove => {
+                try engine.removeInstanceMod(opts.mod_arg1.?, opts.mod_arg2.?);
+                try writer.print("{s}\n", .{opts.mod_arg2.?});
+            },
+        }
     } else switch (opts.instance_sub.?) {
         .create => {
             const name = opts.instance_name.?;
@@ -868,4 +1061,32 @@ test "CLI accepts a pinned modloader and explicit named instance settings" {
 
     try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "instance", "create", "Vanilla", "1.21.1", "--loader", "0.16.0" }));
     try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "prepare", "1.21.1", "--width", "800", "--height", "600" }));
+
+    const mr = try parseArgs(a, &.{ "zigniter", "mrpack", "import", "pack.mrpack", "--name", "MyPack", "--no-optional", "--overwrite", "--ram", "6144" });
+    try std.testing.expectEqual(Command.mrpack, mr.cmd);
+    try std.testing.expectEqual(MrpackSubcommand.import, mr.mrpack_sub.?);
+    try std.testing.expectEqualStrings("pack.mrpack", mr.mrpack_path.?);
+    try std.testing.expectEqualStrings("MyPack", mr.instance_name.?);
+    try std.testing.expect(mr.no_optional and mr.overwrite);
+    try std.testing.expectEqual(@as(u32, 6144), mr.ram_mb);
+    try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "launch", "--no-optional" }));
+
+    const ms = try parseArgs(a, &.{ "zigniter", "mod", "search", "sodium", "--game", "1.21.1", "--modloader", "fabric", "--limit", "5" });
+    try std.testing.expectEqual(Command.mod, ms.cmd);
+    try std.testing.expectEqual(ModSubcommand.search, ms.mod_sub.?);
+    try std.testing.expectEqualStrings("sodium", ms.mod_arg1.?);
+    try std.testing.expectEqualStrings("1.21.1", ms.mod_game_version.?);
+    try std.testing.expectEqual(@as(u32, 5), ms.mod_limit);
+
+    const mi = try parseArgs(a, &.{ "zigniter", "mod", "install", "MyPack", "lithium", "--with-optional", "--version", "abc" });
+    try std.testing.expectEqual(ModSubcommand.install, mi.mod_sub.?);
+    try std.testing.expectEqualStrings("MyPack", mi.mod_arg1.?);
+    try std.testing.expectEqualStrings("lithium", mi.mod_arg2.?);
+    try std.testing.expect(mi.with_optional);
+    try std.testing.expectEqualStrings("abc", mi.mod_version_id.?);
+
+    const rpc_opts = try parseArgs(a, &.{ "zigniter", "rpc", "--root", "cache" });
+    try std.testing.expectEqual(Command.rpc, rpc_opts.cmd);
+    try std.testing.expectEqualStrings("cache", rpc_opts.root_dir);
+    try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "rpc", "--offline" }));
 }

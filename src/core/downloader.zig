@@ -6,6 +6,7 @@ pub const Task = struct {
     url: []const u8,
     dest_path: []const u8,
     sha1: ?[]const u8 = null,
+    sha512: ?[]const u8 = null,
     size: ?u64 = null,
 };
 
@@ -30,8 +31,73 @@ pub const Stats = struct {
 
 pub const DownloadError = error{
     SizeMismatch,
+    Sha512Mismatch,
     MissingLocalArtifact,
 };
+
+fn isValidHexLen(s: []const u8, expected_len: usize) bool {
+    if (s.len != expected_len) return false;
+    for (s) |c| {
+        if (!std.ascii.isHex(c)) return false;
+    }
+    return true;
+}
+
+pub fn verifyFileHashes(
+    io: std.Io,
+    path: []const u8,
+    expected_sha1: ?[]const u8,
+    expected_sha512: ?[]const u8,
+    expected_size: ?u64,
+) bool {
+    if (expected_sha1) |s1| if (s1.len != 40) return false;
+    if (expected_sha512) |s512| if (s512.len != 128) return false;
+
+    const file = std.Io.Dir.cwd().openFile(io, path, .{ .mode = .read_only }) catch return false;
+    defer file.close(io);
+
+    const stat = file.stat(io) catch return false;
+    if (stat.kind != .file) return false;
+    if (expected_size) |sz| {
+        if (stat.size != sz) return false;
+    }
+
+    if (expected_sha1 == null and expected_sha512 == null) return true;
+
+    var read_buf: [8192]u8 = undefined;
+    var fr = file.reader(io, &read_buf);
+    const reader = &fr.interface;
+
+    var sha1_hasher = if (expected_sha1 != null) std.crypto.hash.Sha1.init(.{}) else null;
+    var sha512_hasher = if (expected_sha512 != null) std.crypto.hash.sha2.Sha512.init(.{}) else null;
+
+    while (true) {
+        var chunk: [8192]u8 = undefined;
+        const n = reader.readSliceShort(&chunk) catch return false;
+        if (n == 0) break;
+        const slice = chunk[0..n];
+        if (sha1_hasher) |*h| h.update(slice);
+        if (sha512_hasher) |*h| h.update(slice);
+    }
+
+    if (sha1_hasher) |*h| {
+        var digest: [20]u8 = undefined;
+        h.final(&digest);
+        const actual_hex = std.fmt.bytesToHex(digest, .lower);
+        if (!std.ascii.eqlIgnoreCase(&actual_hex, expected_sha1.?)) return false;
+    }
+    if (sha512_hasher) |*h| {
+        var digest: [64]u8 = undefined;
+        h.final(&digest);
+        const actual_hex = std.fmt.bytesToHex(digest, .lower);
+        if (!std.ascii.eqlIgnoreCase(&actual_hex, expected_sha512.?)) return false;
+    }
+    return true;
+}
+
+pub fn verifyFileSha512(io: std.Io, path: []const u8, expected_sha512: []const u8, expected_size: ?u64) bool {
+    return verifyFileHashes(io, path, null, expected_sha512, expected_size);
+}
 
 pub fn verifyFileSha1(io: std.Io, path: []const u8, expected_sha1: []const u8, expected_size: ?u64) bool {
     if (expected_sha1.len != 40) return false;
@@ -119,11 +185,7 @@ const Context = struct {
 };
 
 fn verifyTask(io: std.Io, task: Task) bool {
-    if (task.sha1) |sha1| return verifyFileSha1(io, task.dest_path, sha1, task.size);
-    const file = std.Io.Dir.cwd().openFile(io, task.dest_path, .{}) catch return false;
-    defer file.close(io);
-    const stat = file.stat(io) catch return false;
-    return stat.kind == .file and (task.size == null or stat.size == task.size.?);
+    return verifyFileHashes(io, task.dest_path, task.sha1, task.sha512, task.size);
 }
 
 fn sleepAbortable(ctx: *const Context, total_ms: usize) void {
@@ -158,11 +220,12 @@ fn processTask(ctx: *Context, client: *std.http.Client, task: Task) !void {
     while (true) {
         if (ctx.shouldAbort()) return error.Canceled;
 
-        const dl_res = http.downloadFileSha1WithOptions(
+        const dl_res = http.downloadFileHashesWithOptions(
             client,
             ctx.io,
             task.url,
             tmp_path,
+            task.sha512 != null,
             .{
                 .cancel_flag = ctx.cancel_flag,
                 .abort_flag = &ctx.abort_flag,
@@ -175,13 +238,25 @@ fn processTask(ctx: *Context, client: *std.http.Client, task: Task) !void {
             continue;
         };
 
-        const actual_hex = std.fmt.bytesToHex(dl_res.sha1, .lower);
-        if (task.sha1 != null and !std.ascii.eqlIgnoreCase(&actual_hex, task.sha1.?)) {
+        const actual_sha1 = std.fmt.bytesToHex(dl_res.sha1, .lower);
+        if (task.sha1 != null and !std.ascii.eqlIgnoreCase(&actual_sha1, task.sha1.?)) {
             cwd.deleteFile(ctx.io, tmp_path) catch {};
             attempt += 1;
             if (attempt >= 3) return mojang.Error.Sha1Mismatch;
             sleepAbortable(ctx, 200 * attempt);
             continue;
+        }
+
+        if (task.sha512) |expected_512| {
+            const digest_512 = dl_res.sha512 orelse unreachable;
+            const actual_512 = std.fmt.bytesToHex(digest_512, .lower);
+            if (!std.ascii.eqlIgnoreCase(&actual_512, expected_512)) {
+                cwd.deleteFile(ctx.io, tmp_path) catch {};
+                attempt += 1;
+                if (attempt >= 3) return DownloadError.Sha512Mismatch;
+                sleepAbortable(ctx, 200 * attempt);
+                continue;
+            }
         }
 
         if (task.size) |expected_sz| {
@@ -245,15 +320,16 @@ pub fn downloadAll(
     }
 
     for (tasks) |task| {
-        const sha1 = task.sha1 orelse continue;
-        if (sha1.len != 40) {
-            if (opts.on_failure) |callback| callback(task, mojang.Error.Sha1Mismatch, opts.userdata);
-            return mojang.Error.Sha1Mismatch;
-        }
-        for (sha1) |c| {
-            if (!std.ascii.isHex(c)) {
+        if (task.sha1) |sha1| {
+            if (!isValidHexLen(sha1, 40)) {
                 if (opts.on_failure) |callback| callback(task, mojang.Error.Sha1Mismatch, opts.userdata);
                 return mojang.Error.Sha1Mismatch;
+            }
+        }
+        if (task.sha512) |sha512| {
+            if (!isValidHexLen(sha512, 128)) {
+                if (opts.on_failure) |callback| callback(task, DownloadError.Sha512Mismatch, opts.userdata);
+                return DownloadError.Sha512Mismatch;
             }
         }
     }
@@ -341,5 +417,27 @@ test "local artifacts can be verified without a checksum or network URL" {
         .url = "",
         .dest_path = path,
         .size = 6,
+    }}, .{}));
+}
+
+test "verifyFileSha512 and verifyFileHashes validate sha512 digests" {
+    const a = std.testing.allocator;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(io, .{ .sub_path = "mod.jar", .data = "hello" });
+    const path = try tmp.dir.realPathFileAlloc(io, "mod.jar", a);
+    defer a.free(path);
+
+    const sha1_hello = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
+    const sha512_hello = "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043";
+    try std.testing.expect(verifyFileSha512(io, path, sha512_hello, 5));
+    try std.testing.expect(verifyFileHashes(io, path, sha1_hello, sha512_hello, 5));
+    const zero_sha512: [128]u8 = @splat('0');
+    try std.testing.expect(!verifyFileSha512(io, path, &zero_sha512, 5));
+    try std.testing.expectError(DownloadError.Sha512Mismatch, downloadAll(a, io, &.{.{
+        .url = "https://example.invalid/mod.jar",
+        .dest_path = path,
+        .sha512 = "bad",
     }}, .{}));
 }

@@ -1,0 +1,21 @@
+{
+  "name": "zigniter",
+  "version": "0.5.0",
+  "description": "TypeScript client for the Zigniter headless Minecraft launcher engine via JSON-RPC 2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

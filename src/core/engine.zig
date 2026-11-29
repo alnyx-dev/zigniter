@@ -9,6 +9,8 @@ const java = @import("java.zig");
 const auth = @import("auth.zig");
 const instances = @import("instance.zig");
 const modloaders = @import("modloaders.zig");
+const mrpack = @import("mrpack.zig");
+const modrinth = @import("modrinth.zig");
 const fabric = @import("modloaders/fabric.zig");
 const forge = @import("modloaders/forge.zig");
 
@@ -137,7 +139,7 @@ pub const Engine = struct {
         self.emit(.{ .type = .stage, .text = stage_name });
     }
 
-    fn onDownloadProgress(completed: usize, total: usize, label: []const u8, userdata: ?*anyopaque) void {
+    pub fn onDownloadProgress(completed: usize, total: usize, label: []const u8, userdata: ?*anyopaque) void {
         const self: *const Engine = @ptrCast(@alignCast(userdata orelse return));
         self.emit(.{
             .type = .progress,
@@ -717,6 +719,35 @@ pub const Engine = struct {
 
     pub fn deleteInstance(self: *Engine, name: []const u8) !void {
         try instances.delete(self.allocator, self.io(), self.root_dir, name);
+    }
+
+    pub fn importMrpack(self: *Engine, opts: mrpack.ImportOptions) !mrpack.ImportResult {
+        return try mrpack.importModpack(self, opts);
+    }
+
+    pub fn searchModrinth(self: *Engine, opts: modrinth.SearchOptions) !modrinth.SearchResult {
+        return try modrinth.search(self, opts);
+    }
+
+    pub fn listModrinthVersions(
+        self: *Engine,
+        project: []const u8,
+        game_version: ?[]const u8,
+        loader: ?modloaders.Kind,
+    ) !modrinth.VersionList {
+        return try modrinth.listVersions(self, project, game_version, loader);
+    }
+
+    pub fn installModrinthProject(self: *Engine, opts: modrinth.InstallOptions) !modrinth.InstallResult {
+        return try modrinth.installProject(self, opts);
+    }
+
+    pub fn listInstanceMods(self: *Engine, instance_name: []const u8) !modrinth.InstalledModList {
+        return try modrinth.loadInstalledMods(self.allocator, self.io(), self.root_dir, instance_name);
+    }
+
+    pub fn removeInstanceMod(self: *Engine, instance_name: []const u8, target: []const u8) !void {
+        try modrinth.removeInstalledMod(self.allocator, self.io(), self.root_dir, instance_name, target);
     }
 
     pub fn findSystemJava(self: *Engine, major_version: u32) ?[]u8 {

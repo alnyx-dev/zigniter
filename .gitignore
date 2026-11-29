@@ -28,6 +28,7 @@ zig-out/
 .idea/
 zigniter-all.txt
 make-all.ps1
+mega-test.ps1
 
 # OS metadata
 .DS_Store
@@ -42,3 +43,13 @@ desktop.ini
 .env
 .env.*
 !.env.example
+
+# Language binding build artifacts
+bindings/csharp/bin/
+bindings/csharp/obj/
+bindings/typescript/node_modules/
+bindings/typescript/dist/
+bindings/python/**/__pycache__/
+bindings/python/*.egg-info/
+bindings/python/dist/
+bindings/python/build/

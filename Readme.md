@@ -1,11 +1,12 @@
-# Zigniter 0.4.0
+# Zigniter 0.5.0
 
 Zigniter is a headless engine for Minecraft: Java Edition launchers. It downloads and verifies game files, manages Java runtimes, installs mod loaders, and starts the game in an isolated instance directory. Use it as a CLI, a native Zig module, or a C ABI library for a launcher written in another language.
 
 - Launch vanilla Minecraft or install Fabric, Quilt, Forge, and NeoForge.
+- Import Modrinth `.mrpack` modpacks, search the Modrinth catalog, and install mods with automatic dependency resolution.
 - Share assets, libraries, version metadata, and Java runtimes across instances. Keep each instance's mods, saves, and settings in its own directory.
 - Sign in with Microsoft device code authentication or a Yggdrasil provider such as Ely.by.
-- Receive progress, diagnostics, game output, and process exit codes through the same event callback.
+- Receive progress, actionable crash diagnostics, game output, and process exit codes through the event callback or the JSON-RPC 2.0 server (`zigniter rpc`).
 
 ## Build
 
@@ -96,7 +97,41 @@ Each profile is stored in `<root>/instances/<name>/zigniter.instance.json`. Only
 
 Use the version ID printed by the installer if it selects a different loader release. Additional optional fields are `java_path` and `account_name`.
 
-### Forge 1.12.2 on Windows
+## Modrinth modpacks and catalog
+
+```powershell
+.\zig-out\bin\zigniter.exe mrpack import "Fabulously.Optimized.mrpack" --ram 4096
+.\zig-out\bin\zigniter.exe mod search sodium --game 1.21.1 --modloader fabric --limit 5
+.\zig-out\bin\zigniter.exe mod versions sodium --game 1.21.1 --modloader fabric
+.\zig-out\bin\zigniter.exe mod install "Fabric 26.3" lithium
+.\zig-out\bin\zigniter.exe mod list "Fabric 26.3"
+.\zig-out\bin\zigniter.exe mod remove "Fabric 26.3" lithium
+```
+
+`mrpack import <file.mrpack>` reads `modrinth.index.json`, resolves the Minecraft version and mod loader (`fabric-loader`, `quilt-loader`, `forge`, `neoforge`), downloads client-compatible files with SHA-1 and SHA-512 verification, extracts `overrides/` and `client-overrides/` safely, and writes the instance profile.
+
+`mod install <instance> <project>` detects the instance's Minecraft version and loader, resolves transitive `required` dependencies (and `optional` dependencies with `--with-optional`) while rejecting incompatible dependencies, and tracks installed items in `<instance>/zigniter.mods.json`.
+
+## JSON-RPC 2.0 server
+
+Run `zigniter rpc --root <dir>` to communicate over line-delimited JSON-RPC 2.0 (`stdin`/`stdout`). Long-running commands execute asynchronously so `cancel` and `shutdown` respond immediately, while engine events stream as `{"jsonrpc":"2.0","method":"event","params":{...}}` notifications.
+
+### Forge 1.12.2 on Windows'
+
+Replace-Exact -Path 'Readme.md' `
+    -Old '- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.4.0"` version string (do not free `zigniter_version()`).' `
+    -New @'
+- `zigniter_import_mrpack_json`, `zigniter_modrinth_search_json`, `zigniter_modrinth_versions_json`, `zigniter_modrinth_install_json`, `zigniter_list_instance_mods_json`, and `zigniter_remove_instance_mod` expose `.mrpack` import and Modrinth catalog/dependency management.
+- `zigniter_diagnose_crash_json` classifies crash logs and reports into structured JSON; live crashes during launch emit `ZIGNITER_EVENT_CRASH_REPORT` automatically.
+- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.5.0"` version string (do not free `zigniter_version()`).
+
+### Language bindings
+
+Ready-to-use bindings are located under `bindings/`:
+
+- **Python** (`bindings/python/`): zero-dependency `ctypes` wrapper around `libzigniter` / `zigniter.dll`.
+- **TypeScript** (`bindings/typescript/`): typed Node/Electron/Tauri client over `zigniter rpc`.
+- **C#** (`bindings/csharp/`): .NET 8 `[LibraryImport]` P/Invoke wrapper for `zigniter`.
 
 If Forge hangs at the splash screen or reports an OpenGL error as the splash closes, set `enabled=false` in `config/splash.properties` inside the affected instance. This is a per-instance Forge setting.
 
@@ -172,6 +207,9 @@ int main(void) {
 | [`src/core/auth.zig`](src/core/auth.zig) | Microsoft and Yggdrasil authentication |
 | [`src/core/runner.zig`](src/core/runner.zig) | JVM arguments, classpath, and process output |
 | [`src/core/instance.zig`](src/core/instance.zig) and [`modloaders/`](src/core/modloaders/) | Named profiles and loader installers |
+| [`src/core/mrpack.zig`](src/core/mrpack.zig) and [`modrinth.zig`](src/core/modrinth.zig) | `.mrpack` modpack importer, Modrinth catalog, and dependency resolver |
+| [`src/core/diagnostics.zig`](src/core/diagnostics.zig) | Log ring buffer and actionable crash diagnostics |
+| [`src/core/rpc.zig`](src/core/rpc.zig) | NDJSON JSON-RPC 2.0 server |
 
 The downloader verifies checksums and sizes when the provider supplies them. For libraries without a checksum it checks file presence and verifies size when available. Extracted native libraries are reused when their cache stamp matches.
 
@@ -192,5 +230,4 @@ zig build -Dtarget=aarch64-macos -Doptimize=ReleaseFast
 | 0.2 | Managed Java runtimes and system Java discovery |
 | 0.3 | Microsoft and Yggdrasil authentication |
 | 0.4.0 | Fabric, Quilt, Forge, NeoForge, and named instances |
-
-Planned for v0.5 are Modrinth modpack (`.mrpack`) imports, Modrinth catalog and dependency support, a JSON-RPC interface, C#, TypeScript, and Python bindings, and more actionable crash diagnostics.
+| 0.5.0 | `.mrpack` imports, Modrinth catalog & dependencies, crash diagnostics, JSON-RPC, and Python/TypeScript/C# bindings |

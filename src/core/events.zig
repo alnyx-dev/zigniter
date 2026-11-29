@@ -5,6 +5,7 @@ pub const EventType = enum(c_int) {
     exit = 4,
     err = 5,
     auth_code = 6,
+    crash_report = 7,
 };
 
 pub const Event = struct {

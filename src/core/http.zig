@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const user_agent = std.http.Client.Request.Headers.Value{ .override = "Zigniter/0.4.0" };
+const user_agent = std.http.Client.Request.Headers.Value{ .override = "Zigniter/0.5.0" };
 
 pub const MAX_MEMORY_FETCH_BYTES: usize = 64 * 1024 * 1024;
 
@@ -19,6 +19,12 @@ pub const Sha256DownloadResult = struct {
 
 pub const Sha1DownloadResult = struct {
     sha1: [20]u8,
+    bytes: u64,
+};
+
+pub const HashesDownloadResult = struct {
+    sha1: [20]u8,
+    sha512: ?[64]u8,
     bytes: u64,
 };
 
@@ -144,16 +150,17 @@ const CancelProgressWriter = struct {
     writer: std.Io.Writer,
     inner: *std.Io.Writer,
     opts: DownloadOptions,
+    sha512: ?std.crypto.hash.sha2.Sha512 = null,
     bytes_written: u64 = 0,
     last_reported: u64 = 0,
     canceled: bool = false,
     disk_failed: bool = false,
 
-    pub fn init(inner: *std.Io.Writer, opts: DownloadOptions) CancelProgressWriter {
+    pub fn init(inner: *std.Io.Writer, opts: DownloadOptions, buffer: []u8) CancelProgressWriter {
         return .{
             .writer = .{
                 .vtable = &.{ .drain = drain },
-                .buffer = &.{},
+                .buffer = buffer,
                 .end = 0,
             },
             .inner = inner,
@@ -180,14 +187,28 @@ const CancelProgressWriter = struct {
     fn drain(io_w: *std.Io.Writer, data: []const []const u8, splat: usize) std.Io.Writer.Error!usize {
         const self: *CancelProgressWriter = @alignCast(@fieldParentPtr("writer", io_w));
         if (self.checkCancel()) return error.WriteFailed;
+
+        const buffered = io_w.buffered();
+        if (buffered.len > 0) {
+            self.inner.writeAll(buffered) catch {
+                self.disk_failed = true;
+                return error.WriteFailed;
+            };
+            if (self.sha512) |*h| h.update(buffered);
+            io_w.end = 0;
+            self.bytes_written += buffered.len;
+        }
+
         if (data.len == 0) return 0;
 
         var total: usize = 0;
         for (data[0 .. data.len - 1]) |slice| {
+            if (self.checkCancel()) return error.WriteFailed;
             self.inner.writeAll(slice) catch {
                 self.disk_failed = true;
                 return error.WriteFailed;
             };
+            if (self.sha512) |*h| h.update(slice);
             total += slice.len;
         }
         const pattern = data[data.len - 1];
@@ -198,6 +219,7 @@ const CancelProgressWriter = struct {
                     self.disk_failed = true;
                     return error.WriteFailed;
                 };
+                if (self.sha512) |*h| h.update(pattern);
                 total += pattern.len;
             }
         }
@@ -259,7 +281,8 @@ fn downloadToFileOnce(
         &hash_buf,
     );
 
-    var guarded = CancelProgressWriter.init(&hashed.writer, opts);
+    var cpw_buf: [8192]u8 = undefined;
+    var guarded = CancelProgressWriter.init(&hashed.writer, opts, &cpw_buf);
 
     const res = client.fetch(.{
         .location = .{ .url = url },
@@ -274,6 +297,10 @@ fn downloadToFileOnce(
         return classifyStatusError(res.status);
     }
 
+    guarded.writer.flush() catch {
+        if (guarded.canceled) return error.Canceled;
+        return HttpError.DiskWriteFailed;
+    };
     hashed.writer.flush() catch {
         if (guarded.canceled) return error.Canceled;
         return HttpError.DiskWriteFailed;
@@ -335,13 +362,14 @@ pub fn downloadFileSha1WithClient(
     });
 }
 
-pub fn downloadFileSha1WithOptions(
+pub fn downloadFileHashesWithOptions(
     client: *std.http.Client,
     io: std.Io,
     url: []const u8,
     dest_path: []const u8,
+    compute_sha512: bool,
     opts: DownloadOptions,
-) !Sha1DownloadResult {
+) !HashesDownloadResult {
     if (opts.cancel_flag) |flag| {
         if (flag.load(.acquire)) return error.Canceled;
     }
@@ -368,7 +396,11 @@ pub fn downloadFileSha1WithOptions(
         &hash_buf,
     );
 
-    var guarded = CancelProgressWriter.init(&hashed.writer, opts);
+    var cpw_buf: [8192]u8 = undefined;
+    var guarded = CancelProgressWriter.init(&hashed.writer, opts, &cpw_buf);
+    if (compute_sha512) {
+        guarded.sha512 = std.crypto.hash.sha2.Sha512.init(.{});
+    }
 
     const res = client.fetch(.{
         .location = .{ .url = url },
@@ -383,18 +415,44 @@ pub fn downloadFileSha1WithOptions(
         return classifyStatusError(res.status);
     }
 
+    guarded.writer.flush() catch {
+        if (guarded.canceled) return error.Canceled;
+        return HttpError.DiskWriteFailed;
+    };
     hashed.writer.flush() catch {
         if (guarded.canceled) return error.Canceled;
         return HttpError.DiskWriteFailed;
     };
     file_writer.interface.flush() catch return HttpError.DiskWriteFailed;
 
-    var digest: [20]u8 = undefined;
-    hashed.hasher.final(&digest);
+    var sha1_digest: [20]u8 = undefined;
+    hashed.hasher.final(&sha1_digest);
+
+    var sha512_digest: ?[64]u8 = null;
+    if (guarded.sha512) |*h| {
+        var d: [64]u8 = undefined;
+        h.final(&d);
+        sha512_digest = d;
+    }
 
     return .{
-        .sha1 = digest,
+        .sha1 = sha1_digest,
+        .sha512 = sha512_digest,
         .bytes = try file.length(io),
+    };
+}
+
+pub fn downloadFileSha1WithOptions(
+    client: *std.http.Client,
+    io: std.Io,
+    url: []const u8,
+    dest_path: []const u8,
+    opts: DownloadOptions,
+) !Sha1DownloadResult {
+    const res = try downloadFileHashesWithOptions(client, io, url, dest_path, false, opts);
+    return .{
+        .sha1 = res.sha1,
+        .bytes = res.bytes,
     };
 }
 
@@ -864,11 +922,14 @@ test "CancelProgressWriter aborts immediately when canceled" {
     defer out.deinit();
 
     var flag = std.atomic.Value(bool).init(false);
-    var cpw = CancelProgressWriter.init(&out.writer, .{ .cancel_flag = &flag });
+    var cpw_buf: [64]u8 = undefined;
+    var cpw = CancelProgressWriter.init(&out.writer, .{ .cancel_flag = &flag }, &cpw_buf);
 
     try cpw.writer.writeAll("abc");
+    try cpw.writer.flush();
     flag.store(true, .release);
-    try std.testing.expectError(error.WriteFailed, cpw.writer.writeAll("def"));
+    try cpw.writer.writeAll("def");
+    try std.testing.expectError(error.WriteFailed, cpw.writer.flush());
     try std.testing.expect(cpw.canceled);
     try std.testing.expectEqualStrings("abc", out.written());
 }

@@ -16,8 +16,9 @@ typedef enum {
     ZIGNITER_EVENT_STAGE     = 2,
     ZIGNITER_EVENT_GAME_LOG  = 3,       // stdout/stderr line from the game or a Java installer processor
     ZIGNITER_EVENT_EXIT      = 4,
-    ZIGNITER_EVENT_ERROR     = 5,
-    ZIGNITER_EVENT_AUTH_CODE = 6        // Microsoft device code JSON: {"verification_uri","user_code","expires_in","interval"}
+    ZIGNITER_EVENT_ERROR        = 5,
+    ZIGNITER_EVENT_AUTH_CODE    = 6,    // Microsoft device code JSON: {"verification_uri","user_code","expires_in","interval"}
+    ZIGNITER_EVENT_CRASH_REPORT = 7     // Crash diagnosis JSON: {"exit_code","category","summary","suggestion","crash_report_path","evidence"}
 } ZigniterEventType;
 
 typedef enum {
@@ -47,7 +48,10 @@ typedef enum {
     ZIGNITER_ERR_MINECRAFT_PROFILE_MISSING   = -26,
     ZIGNITER_ERR_AUTHLIB_INJECTOR_FAILED     = -27,
     ZIGNITER_ERR_LOADER_VERSION_NOT_FOUND   = -28,
-    ZIGNITER_ERR_INSTANCE_FAILED            = -29
+    ZIGNITER_ERR_INSTANCE_FAILED            = -29,
+    ZIGNITER_ERR_SHA512_MISMATCH            = -30,
+    ZIGNITER_ERR_MRPACK_FAILED              = -31,
+    ZIGNITER_ERR_MODRINTH_FAILED            = -32
 } ZigniterErrorCode;
 
 typedef enum {
@@ -184,6 +188,23 @@ int32_t zigniter_delete_account(ZigniterEngine* engine, const char* account_name
 char* zigniter_list_accounts_json(ZigniterEngine* engine);
 
 int32_t zigniter_delete_instance(ZigniterEngine* engine, const char* name);
+
+// Imports a .mrpack archive into an instance.
+// options_json requires "mrpack_path"; optional fields: "instance_name", "include_optional", "ram_mb", "account_name", "overwrite".
+// Returns an owned JSON summary (caller frees via zigniter_free_string) or NULL on error.
+char* zigniter_import_mrpack_json(ZigniterEngine* engine, const char* options_json);
+
+// Modrinth catalog & instance mod management (caller frees returned strings via zigniter_free_string).
+// search options_json fields: "query", "project_type", "game_version", "loader", "limit", "offset", "index".
+char* zigniter_modrinth_search_json(ZigniterEngine* engine, const char* options_json);
+char* zigniter_modrinth_versions_json(ZigniterEngine* engine, const char* project, const char* game_version, const char* loader);
+// install options_json requires "instance_name" and "project"; optional: "version_id", "project_type", "game_version", "loader", "include_optional".
+char* zigniter_modrinth_install_json(ZigniterEngine* engine, const char* options_json);
+char* zigniter_list_instance_mods_json(ZigniterEngine* engine, const char* instance_name);
+int32_t zigniter_remove_instance_mod(ZigniterEngine* engine, const char* instance_name, const char* target);
+
+// Analyzes log/crash-report text and returns a JSON diagnosis string (caller frees via zigniter_free_string).
+char* zigniter_diagnose_crash_json(const char* log_text, int32_t exit_code, uint32_t ram_mb);
 
 // Utilities (caller frees returned strings via zigniter_free_string).
 char* zigniter_find_system_java(ZigniterEngine* engine, uint32_t major_version);

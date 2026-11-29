@@ -4,6 +4,7 @@ const engine_mod = @import("engine.zig");
 const mojang = @import("mojang.zig");
 const java = @import("java.zig");
 const auth = @import("auth.zig");
+const diagnostics = @import("diagnostics.zig");
 
 pub const classpath_separator = if (builtin.os.tag == .windows) ";" else ":";
 
@@ -113,7 +114,7 @@ fn lookupVar(key: []const u8, vars: PlaceholderVars) ?[]const u8 {
     if (std.mem.eql(u8, key, "version_type")) return vars.version_type;
     if (std.mem.eql(u8, key, "natives_directory")) return vars.natives_directory;
     if (std.mem.eql(u8, key, "launcher_name")) return "Zigniter";
-    if (std.mem.eql(u8, key, "launcher_version")) return "0.4.0";
+    if (std.mem.eql(u8, key, "launcher_version")) return "0.5.0";
     if (std.mem.eql(u8, key, "classpath")) return vars.classpath;
     if (std.mem.eql(u8, key, "library_directory")) return vars.library_directory;
     if (std.mem.eql(u8, key, "classpath_separator")) return classpath_separator;
@@ -163,9 +164,16 @@ fn appendJsonArgs(
     }
 }
 
-fn emitLogLine(io: std.Io, eng: *const engine_mod.Engine, mutex: *std.Io.Mutex, buf: *std.ArrayList(u8)) void {
+fn emitLogLine(
+    io: std.Io,
+    eng: *const engine_mod.Engine,
+    mutex: *std.Io.Mutex,
+    ring: ?*diagnostics.LogRing,
+    buf: *std.ArrayList(u8),
+) void {
     const line = std.mem.trimEnd(u8, buf.items, "\r");
     mutex.lockUncancelable(io);
+    if (ring) |r| r.push(line);
     eng.emit(.{ .type = .game_log, .text = line });
     mutex.unlock(io);
     buf.clearRetainingCapacity();
@@ -176,6 +184,7 @@ fn streamLines(
     io: std.Io,
     eng: *const engine_mod.Engine,
     mutex: *std.Io.Mutex,
+    ring: ?*diagnostics.LogRing,
 ) void {
     var read_buf: [4096]u8 = undefined;
     var fr = file.reader(io, &read_buf);
@@ -191,14 +200,14 @@ fn streamLines(
 
         for (chunk[0..n]) |byte| {
             if (byte == '\n') {
-                emitLogLine(io, eng, mutex, &line_buf);
+                emitLogLine(io, eng, mutex, ring, &line_buf);
             } else {
                 // Only flush on a UTF-8 lead byte boundary so multi-byte codepoints are not split.
                 if (line_buf.items.len >= MAX_LOG_LINE_BYTES and (byte & 0xC0) != 0x80) {
-                    emitLogLine(io, eng, mutex, &line_buf);
+                    emitLogLine(io, eng, mutex, ring, &line_buf);
                 }
                 line_buf.append(eng.allocator, byte) catch {
-                    emitLogLine(io, eng, mutex, &line_buf);
+                    emitLogLine(io, eng, mutex, ring, &line_buf);
                     line_buf.append(eng.allocator, byte) catch {};
                 };
             }
@@ -206,7 +215,7 @@ fn streamLines(
     }
 
     if (line_buf.items.len > 0) {
-        emitLogLine(io, eng, mutex, &line_buf);
+        emitLogLine(io, eng, mutex, ring, &line_buf);
     }
 }
 
@@ -521,7 +530,11 @@ pub fn launchInternal(eng: *engine_mod.Engine, opts: engine_mod.LaunchOptions, r
     );
     eng.emitStage(stage_msg);
 
-    const exit_code = runJavaProcess(eng, argv.items, abs_instance, env_map) catch |err| switch (err) {
+    const launch_start_sec = std.Io.Timestamp.now(io, .real).toSeconds();
+    var log_ring = diagnostics.LogRing.init(eng.allocator);
+    defer log_ring.deinit();
+
+    const exit_code = runJavaProcessWithRing(eng, argv.items, abs_instance, env_map, &log_ring) catch |err| switch (err) {
         error.FileNotFound, error.AccessDenied => {
             if (std.Io.Dir.path.isAbsolute(java_exe)) {
                 if (std.Io.Dir.cwd().openFile(io, java_exe, .{ .mode = .read_only })) |jf| {
@@ -533,6 +546,15 @@ pub fn launchInternal(eng: *engine_mod.Engine, opts: engine_mod.LaunchOptions, r
         },
         else => return err,
     };
+
+    if (exit_code != 0) {
+        if (diagnostics.diagnoseLaunchFailure(a, io, abs_instance, exit_code, ram_mb, launch_start_sec, &log_ring)) |diag| {
+            if (diagnostics.formatJson(a, diag)) |diag_json| {
+                eng.emit(.{ .type = .crash_report, .code = exit_code, .text = diag_json });
+            } else |_| {}
+        } else |_| {}
+    }
+
     eng.emit(.{ .type = .exit, .code = exit_code });
 }
 
@@ -541,6 +563,16 @@ pub fn runJavaProcess(
     argv: []const []const u8,
     cwd: []const u8,
     env_map: ?*const std.process.Environ.Map,
+) !i32 {
+    return try runJavaProcessWithRing(eng, argv, cwd, env_map, null);
+}
+
+fn runJavaProcessWithRing(
+    eng: *engine_mod.Engine,
+    argv: []const []const u8,
+    cwd: []const u8,
+    env_map: ?*const std.process.Environ.Map,
+    ring: ?*diagnostics.LogRing,
 ) !i32 {
     const io = eng.io();
     if (eng.isCancelled()) return error.Canceled;
@@ -566,10 +598,10 @@ pub fn runJavaProcess(
     defer group.cancel(io);
 
     if (child.stdout) |out_file| {
-        group.async(io, streamLines, .{ out_file, io, eng, &log_mutex });
+        group.async(io, streamLines, .{ out_file, io, eng, &log_mutex, ring });
     }
     if (child.stderr) |err_file| {
-        group.async(io, streamLines, .{ err_file, io, eng, &log_mutex });
+        group.async(io, streamLines, .{ err_file, io, eng, &log_mutex, ring });
     }
 
     try group.await(io);
