@@ -729,7 +729,7 @@ pub fn serveStream(server: *Server, in_file: std.Io.File) !void {
     defer group.await(io) catch {};
 
     var read_buf: [4096]u8 = undefined;
-    var fr = in_file.reader(io, &read_buf);
+    var fr = in_file.readerStreaming(io, &read_buf);
     const reader = &fr.interface;
 
     var line_buf: std.ArrayList(u8) = .empty;
@@ -737,11 +737,9 @@ pub fn serveStream(server: *Server, in_file: std.Io.File) !void {
 
     var overflowed = false;
     while (!server.shutting_down.load(.acquire)) {
-        var chunk: [4096]u8 = undefined;
-        const n = reader.readSliceShort(&chunk) catch break;
-        if (n == 0) break;
-
-        for (chunk[0..n]) |byte| {
+        const chunk = reader.peekGreedy(1) catch break;
+        reader.tossBuffered();
+        for (chunk) |byte| {
             if (byte == '\n') {
                 if (overflowed) {
                     server.sendError(.null, -32600, "Request too large", null);

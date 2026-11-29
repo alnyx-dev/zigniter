@@ -31,6 +31,25 @@ export interface CrashDiagnosis {
   evidence?: string;
 }
 
+export interface ImportedPackFile {
+  path: string;
+  origin: "download" | "manual" | "override";
+  sha512?: string;
+  size: number;
+  url?: string;
+  project_id?: number;
+  file_id?: number;
+}
+
+export interface ModpackBaseline {
+  provider: "modrinth" | "curseforge";
+  name: string;
+  version: string;
+  minecraft_version: string;
+  project_id?: number;
+  files: ImportedPackFile[];
+}
+
 export interface InstanceConfig {
   name: string;
   version_id: string;
@@ -42,6 +61,7 @@ export interface InstanceConfig {
   window_width?: number;
   window_height?: number;
   account_name?: string;
+  pack?: ModpackBaseline;
 }
 
 export interface LaunchOptions {
