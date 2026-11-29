@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify tag & tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+          cache-key: release-verify
+      - name: Check tag matches build.zig.zon
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: python3 {0}
+        run: |
+          import os, pathlib, re, sys
+          zon = pathlib.Path("build.zig.zon").read_text(encoding="utf-8")
+          m = re.search(r'\.version\s*=\s*"([^"]+)"', zon)
+          ver = m.group(1)
+          tag = os.environ["GITHUB_REF_NAME"]
+          if tag != f"v{ver}":
+              print(f"Tag {tag} does not match build.zig.zon version v{ver}", file=sys.stderr)
+              sys.exit(1)
+      - run: zig fmt --check src build.zig build.zig.zon
+      - run: zig build test
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x86_64
+            target: x86_64-windows
+            ext: zip
+            is_win: true
+          - name: windows-aarch64
+            target: aarch64-windows
+            ext: zip
+            is_win: true
+          - name: linux-x86_64
+            target: x86_64-linux-gnu
+            ext: tar.gz
+            is_win: false
+          - name: linux-aarch64
+            target: aarch64-linux-gnu
+            ext: tar.gz
+            is_win: false
+          - name: macos-aarch64
+            target: aarch64-macos
+            ext: tar.gz
+            is_win: false
+          - name: macos-x86_64
+            target: x86_64-macos
+            ext: tar.gz
+            is_win: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+          cache-key: release-${{ matrix.name }}
+      - name: Build dynamic & static (${{ matrix.target }})
+        run: |
+          zig build -Dtarget=${{ matrix.target }} -Dlinkage=dynamic -Doptimize=ReleaseFast --prefix pkg
+          zig build -Dtarget=${{ matrix.target }} -Dlinkage=static  -Doptimize=ReleaseFast --prefix pkg-static
+          if [ "${{ matrix.is_win }}" = "true" ]; then
+            mkdir -p pkg/lib/static
+            cp pkg-static/lib/zigniter.lib pkg/lib/static/zigniter.lib
+          else
+            cp pkg-static/lib/libzigniter.a pkg/lib/libzigniter.a
+          fi
+          cp Readme.md pkg/
+          if [ -f LICENSE ]; then cp LICENSE pkg/; fi
+      - name: Package archive
+        shell: bash
+        run: |
+          mkdir -p dist
+          ARCHIVE="zigniter-${GITHUB_REF_NAME}-${{ matrix.name }}"
+          mv pkg "$ARCHIVE"
+          if [ "${{ matrix.ext }}" = "zip" ]; then
+            (cd "$ARCHIVE" && zip -r "../dist/${ARCHIVE}.zip" .)
+          else
+            tar -czf "dist/${ARCHIVE}.tar.gz" "$ARCHIVE"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/*

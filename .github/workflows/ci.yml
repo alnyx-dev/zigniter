@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Format & ABI parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+          cache-key: lint-ubuntu
+      - name: Check formatting
+        run: zig fmt --check src build.zig build.zig.zon
+      - name: Verify C ABI symbol parity
+        shell: python3 {0}
+        run: |
+          import pathlib, re, sys
+          hdr = pathlib.Path("include/zigniter.h").read_text(encoding="utf-8")
+          capi = pathlib.Path("src/c_api.zig").read_text(encoding="utf-8")
+          hdr_syms = set(re.findall(r"\b(zigniter_[a-z0-9_]+)\s*\(", hdr))
+          capi_syms = set(re.findall(r"export\s+fn\s+(zigniter_[a-z0-9_]+)\s*\(", capi))
+          if hdr_syms != capi_syms:
+              print("Missing in c_api.zig:", sorted(hdr_syms - capi_syms), file=sys.stderr)
+              print("Missing in zigniter.h:", sorted(capi_syms - hdr_syms), file=sys.stderr)
+              sys.exit(1)
+          print(f"C ABI parity OK: {len(hdr_syms)} symbols")
+
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            lib_path: zig-out/lib/libzigniter.so
+          - os: windows-latest
+            lib_path: zig-out/bin/zigniter.dll
+          - os: macos-latest
+            lib_path: zig-out/lib/libzigniter.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+          cache-key: test-${{ matrix.os }}
+      - name: Build dynamic
+        run: zig build -Dlinkage=dynamic
+      - name: Run Zig tests
+        run: zig build test
+      - name: Build static
+        run: zig build -Dlinkage=static
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python binding smoke test
+        env:
+          PYTHONPATH: bindings/python
+          ZIGNITER_LIB_PATH: ${{ matrix.lib_path }}
+        run: python bindings/python/tests/test_smoke.py
+
+  bindings:
+    name: Bindings (TypeScript & C#)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build TypeScript binding
+        working-directory: bindings/typescript
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build C# binding
+        run: dotnet build bindings/csharp/Zigniter.csproj --nologo
