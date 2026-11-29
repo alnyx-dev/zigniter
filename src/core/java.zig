@@ -300,7 +300,7 @@ fn scanJvmVendorDir(
     const rel_bins: []const []const u8 = if (builtin.os.tag == .windows)
         &.{"bin\\java.exe"}
     else if (builtin.os.tag == .macos)
-        &.{ "Contents/Home/bin/java", "bin/java" }
+        &.{ "Contents/Home/bin/java", "libexec/openjdk.jdk/Contents/Home/bin/java", "bin/java" }
     else
         &.{"bin/java"};
 
@@ -363,7 +363,7 @@ fn findSystemJavaPass(
             }
         }
 
-        if (env.get("PATH") orelse env.get("Path") orelse env.get("path")) |path_env| {
+        if (envGetIgnoreCase(env, "PATH")) |path_env| {
             const sep: u8 = if (builtin.os.tag == .windows) ';' else ':';
             var pit = std.mem.tokenizeScalar(u8, path_env, sep);
             while (pit.next()) |dir_entry| {
@@ -654,7 +654,7 @@ fn installFromAdoptium(
             var filename_buf: [4096]u8 = undefined;
             while (try iter.next()) |entry| {
                 if (eng.isCancelled()) return error.Canceled;
-                const entry_name = try entry.getFilename(&file_reader, &filename_buf, .{});
+                const entry_name = try entry.getFilename(&file_reader, &filename_buf, .{ .allow_backslashes = true });
                 if (!mojang.isSafeRelativePath(entry_name)) return mojang.Error.UnsafePath;
                 try entry.extract(&file_reader, .{ .allow_backslashes = true }, &filename_buf, tmp_dir);
             }

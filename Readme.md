@@ -116,14 +116,9 @@ Use the version ID printed by the installer if it selects a different loader rel
 
 Run `zigniter rpc --root <dir>` to communicate over line-delimited JSON-RPC 2.0 (`stdin`/`stdout`). Long-running commands execute asynchronously so `cancel` and `shutdown` respond immediately, while engine events stream as `{"jsonrpc":"2.0","method":"event","params":{...}}` notifications.
 
-### Forge 1.12.2 on Windows'
+### Forge 1.12.2 on Windows
 
-Replace-Exact -Path 'Readme.md' `
-    -Old '- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.4.0"` version string (do not free `zigniter_version()`).' `
-    -New @'
-- `zigniter_import_mrpack_json`, `zigniter_modrinth_search_json`, `zigniter_modrinth_versions_json`, `zigniter_modrinth_install_json`, `zigniter_list_instance_mods_json`, and `zigniter_remove_instance_mod` expose `.mrpack` import and Modrinth catalog/dependency management.
-- `zigniter_diagnose_crash_json` classifies crash logs and reports into structured JSON; live crashes during launch emit `ZIGNITER_EVENT_CRASH_REPORT` automatically.
-- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.5.0"` version string (do not free `zigniter_version()`).
+If Forge hangs at the splash screen or reports an OpenGL error as the splash closes, set `enabled=false` in `config/splash.properties` inside the affected instance. This is a per-instance Forge setting.
 
 ### Language bindings
 
@@ -132,8 +127,6 @@ Ready-to-use bindings are located under `bindings/`:
 - **Python** (`bindings/python/`): zero-dependency `ctypes` wrapper around `libzigniter` / `zigniter.dll`.
 - **TypeScript** (`bindings/typescript/`): typed Node/Electron/Tauri client over `zigniter rpc`.
 - **C#** (`bindings/csharp/`): .NET 8 `[LibraryImport]` P/Invoke wrapper for `zigniter`.
-
-If Forge hangs at the splash screen or reports an OpenGL error as the splash closes, set `enabled=false` in `config/splash.properties` inside the affected instance. This is a per-instance Forge setting.
 
 ## Embed Zigniter
 
@@ -189,7 +182,9 @@ int main(void) {
 - `zigniter_install_modloader` can return an owned version ID through `out_version_id`. `zigniter_list_modloader_versions_json` returns an array of objects with `version` and `stable` fields.
 - `zigniter_save_instance_json`, `zigniter_load_instance_json`, `zigniter_list_instances_json`, and `zigniter_delete_instance` manage profiles in the format above. `zigniter_launch_instance` takes `NULL` (or `""`) to use saved settings or a JSON object with launch overrides. Accepted fields are `version_id`, `ram_mb`, `java_path`, `jvm_args`, `game_args`, `window_width`, `window_height`, `account_name`, `username`, `uuid`, `access_token`, `custom_auth_url`, and `offline`.
 - `zigniter_save_account`, `zigniter_load_account`, `zigniter_refresh_account`, `zigniter_delete_account`, and `zigniter_list_accounts_json` manage saved accounts under `<root>/accounts/`.
-- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.4.0"` version string (do not free `zigniter_version()`).
+- `zigniter_import_mrpack_json`, `zigniter_modrinth_search_json`, `zigniter_modrinth_versions_json`, `zigniter_modrinth_install_json`, `zigniter_list_instance_mods_json`, and `zigniter_remove_instance_mod` expose `.mrpack` import and Modrinth catalog/dependency management.
+- `zigniter_diagnose_crash_json` classifies crash logs and reports into structured JSON; live crashes during launch emit `ZIGNITER_EVENT_CRASH_REPORT` automatically.
+- `zigniter_find_system_java` locates a compatible system Java executable, `zigniter_offline_uuid` computes a deterministic offline UUID v3 for a username, and `zigniter_version` returns the static `"0.5.0"` version string (do not free `zigniter_version()`).
 - Release owned strings with `zigniter_free_string` and account data with `zigniter_free_auth_account`. Event text is valid for the duration of the callback and uses `text_len` for its byte length.
 - Serialize operations on each engine handle. `zigniter_cancel` can be called from another thread while an operation is active. A successful launch call reports that the process ran to completion. Read `ZIGNITER_EVENT_EXIT.code` for the game's exit status.
 

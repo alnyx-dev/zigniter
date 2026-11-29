@@ -9,7 +9,7 @@ const mrpack = @import("mrpack.zig");
 const modrinth = @import("modrinth.zig");
 const diagnostics = @import("diagnostics.zig");
 
-const VERSION = "0.5.0";
+const VERSION = @import("build_options").version;
 const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
 
 pub const WriteFn = *const fn (ctx: *anyopaque, line: []const u8) void;
@@ -66,7 +66,6 @@ pub const Server = struct {
     }
 
     fn sendResultRaw(self: *Server, id: std.json.Value, raw_result_json: []const u8) !void {
-        if (id == .null and false) {}
         const id_json = try std.json.Stringify.valueAlloc(self.allocator, id, .{});
         defer self.allocator.free(id_json);
         const line = try std.fmt.allocPrint(self.allocator, "{{\"jsonrpc\":\"2.0\",\"id\":{s},\"result\":{s}}}", .{
@@ -249,6 +248,8 @@ fn dispatchMethod(
         };
         const p = try parseParams(P, a, params_opt);
         if (p.instance_dir.len == 0 or p.version_id.len == 0 or p.username.len == 0) return error.InvalidParams;
+        if ((p.window_width == null) != (p.window_height == null) or
+            p.window_width == 0 or p.window_height == 0) return error.InvalidParams;
         const uuid = if (p.uuid) |u| (if (u.len > 0) u else try mojang.offlineUuid(a, p.username)) else try mojang.offlineUuid(a, p.username);
         if (!p.offline) try eng.prepareVersionLocked(p.version_id);
         try eng.launchPrepared(.{
@@ -375,6 +376,7 @@ fn dispatchMethod(
             expires_at: i64 = 0,
         };
         const p = try parseParams(P, a, params_opt);
+        if (p.account_name.len == 0 or p.username.len == 0 or p.access_token.len == 0) return error.InvalidParams;
         const prov = std.meta.stringToEnum(auth.AuthProvider, p.provider) orelse return error.InvalidParams;
         var acc: auth.Account = .{
             .provider = prov,
@@ -724,25 +726,26 @@ pub fn serveStream(server: *Server, in_file: std.Io.File) !void {
 
     var overflowed = false;
     while (!server.shutting_down.load(.acquire)) {
-        var one: [1]u8 = undefined;
-        const n = reader.readSliceShort(&one) catch break;
+        var chunk: [4096]u8 = undefined;
+        const n = reader.readSliceShort(&chunk) catch break;
         if (n == 0) break;
 
-        const byte = one[0];
-        if (byte == '\n') {
-            if (overflowed) {
-                server.sendError(.null, -32600, "Request too large", null);
-                overflowed = false;
-            } else {
-                processStreamLine(server, &group, line_buf.items);
-            }
-            line_buf.clearRetainingCapacity();
-        } else if (!overflowed) {
-            if (line_buf.items.len >= MAX_LINE_BYTES) {
-                overflowed = true;
+        for (chunk[0..n]) |byte| {
+            if (byte == '\n') {
+                if (overflowed) {
+                    server.sendError(.null, -32600, "Request too large", null);
+                    overflowed = false;
+                } else {
+                    processStreamLine(server, &group, line_buf.items);
+                }
                 line_buf.clearRetainingCapacity();
-            } else {
-                try line_buf.append(server.allocator, byte);
+            } else if (!overflowed) {
+                if (line_buf.items.len >= MAX_LINE_BYTES) {
+                    overflowed = true;
+                    line_buf.clearRetainingCapacity();
+                } else {
+                    try line_buf.append(server.allocator, byte);
+                }
             }
         }
     }

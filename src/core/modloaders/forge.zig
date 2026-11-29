@@ -232,7 +232,8 @@ fn readInstallProfile(a: std.mem.Allocator, raw: []const u8) !Profile {
 pub fn writeProfile(eng: *Engine, a: std.mem.Allocator, kind: modloaders.Kind, game: []const u8, requested: ?[]const u8) !modloaders.Installed {
     const io = eng.io();
     const cwd = std.Io.Dir.cwd();
-    const version = requested orelse blk: {
+    const normalized_req = if (requested) |r| (if (r.len > 0) r else null) else null;
+    const version = normalized_req orelse blk: {
         const versions = try listWithCancel(a, io, kind, game, &eng.cancelled);
         if (versions.len == 0) return error.LoaderVersionNotFound;
         break :blk versions[0].version;

@@ -159,6 +159,7 @@ pub const Engine = struct {
     }
 
     pub fn fetchManifestJson(self: *Engine) ![]u8 {
+        self.resetCancel();
         return try mojang.ensureManifestRawWithCancel(self.allocator, self.io(), self.root_dir, &self.cancelled);
     }
 
@@ -398,7 +399,7 @@ pub const Engine = struct {
                     var filename_buf: [4096]u8 = undefined;
                     while (try iter.next()) |entry| {
                         if (self.isCancelled()) return error.Canceled;
-                        const entry_name = try entry.getFilename(&file_reader, &filename_buf, .{});
+                        const entry_name = try entry.getFilename(&file_reader, &filename_buf, .{ .allow_backslashes = true });
                         if (!mojang.isSafeRelativePath(entry_name)) return mojang.Error.UnsafePath;
                         const base = std.Io.Dir.path.basename(entry_name);
                         if (!isNativePathForHost(entry_name) or !isNativeBinary(base)) continue;
@@ -558,6 +559,7 @@ pub const Engine = struct {
 
     pub fn listModloaderVersions(self: *Engine, kind: modloaders.Kind, game_version: []const u8) !std.json.Parsed([]const modloaders.Version) {
         if (!mojang.isSafeVersionId(game_version)) return error.UnsafePath;
+        self.resetCancel();
         const arena = try self.allocator.create(std.heap.ArenaAllocator);
         errdefer self.allocator.destroy(arena);
         arena.* = .init(self.allocator);
@@ -571,8 +573,12 @@ pub const Engine = struct {
     }
 
     pub fn installModloader(self: *Engine, kind: modloaders.Kind, game_version: []const u8, version: ?[]const u8) !modloaders.Installed {
-        if (!mojang.isSafeVersionId(game_version)) return error.UnsafePath;
         self.resetCancel();
+        return try self.installModloaderLocked(kind, game_version, version);
+    }
+
+    pub fn installModloaderLocked(self: *Engine, kind: modloaders.Kind, game_version: []const u8, version: ?[]const u8) !modloaders.Installed {
+        if (!mojang.isSafeVersionId(game_version)) return error.UnsafePath;
         var arena: std.heap.ArenaAllocator = .init(self.allocator);
         defer arena.deinit();
         const a = arena.allocator();
@@ -621,7 +627,7 @@ pub const Engine = struct {
         defer if (account) |*acc| acc.deinit(self.allocator);
         if (account) |*acc| {
             if (!overrides.offline and overrides.access_token == null) {
-                if (self.refreshAccount(acc)) |updated| {
+                if (auth.ensureFreshAccount(self, acc)) |updated| {
                     if (updated) self.saveAccount(account_name, acc.*) catch {};
                 } else |err| {
                     if (err == error.Canceled) return error.Canceled;
@@ -706,6 +712,7 @@ pub const Engine = struct {
     }
 
     pub fn refreshAccount(self: *Engine, account: *auth.Account) !bool {
+        self.resetCancel();
         return try auth.ensureFreshAccount(self, account);
     }
 

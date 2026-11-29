@@ -179,7 +179,7 @@ fn readIndexFromArchive(a: std.mem.Allocator, io: std.Io, mrpack_path: []const u
     var filename_buf: [4096]u8 = undefined;
 
     while (try iter.next()) |entry| {
-        const name = try entry.getFilename(&reader, &filename_buf, .{});
+        const name = try entry.getFilename(&reader, &filename_buf, .{ .allow_backslashes = true });
         if (!std.mem.eql(u8, name, "modrinth.index.json")) continue;
         if (entry.uncompressed_size > 16 * 1024 * 1024) return Error.InvalidMrpack;
 
@@ -244,10 +244,12 @@ fn extractOverrides(a: std.mem.Allocator, io: std.Io, mrpack_path: []const u8, i
         var filename_buf: [4096]u8 = undefined;
 
         while (try iter.next()) |entry| {
-            const name = try entry.getFilename(&reader, &filename_buf, .{});
+            const name = try entry.getFilename(&reader, &filename_buf, .{ .allow_backslashes = true });
             if (!mojang.isSafeRelativePath(name)) return mojang.Error.UnsafePath;
             if (std.mem.startsWith(u8, name, "overrides/") or
-                std.mem.startsWith(u8, name, "client-overrides/"))
+                std.mem.startsWith(u8, name, "overrides\\") or
+                std.mem.startsWith(u8, name, "client-overrides/") or
+                std.mem.startsWith(u8, name, "client-overrides\\"))
             {
                 try entry.extract(&reader, .{ .allow_backslashes = true }, &filename_buf, tmp_dir);
             }
@@ -327,7 +329,7 @@ pub fn importModpack(eng: *engine_mod.Engine, opts: ImportOptions) !ImportResult
     var loader_version: ?[]const u8 = null;
 
     if (deps.loader) |ldr| {
-        const installed = try eng.installModloader(ldr.kind, deps.mc_version, ldr.version);
+        const installed = try eng.installModloaderLocked(ldr.kind, deps.mc_version, ldr.version);
         errdefer installed.deinit(eng.allocator);
         version_id = try a.dupe(u8, installed.id);
         loader_kind = ldr.kind;
@@ -528,7 +530,7 @@ test "extractOverrides applies client-overrides over overrides and rejects zip s
     const zip_bytes = try buildStoreZip(a, &.{
         .{ .name = "modrinth.index.json", .data = "{}" },
         .{ .name = "overrides/config/settings.txt", .data = "base" },
-        .{ .name = "overrides/options.txt", .data = "lang:en_us" },
+        .{ .name = "overrides\\options.txt", .data = "lang:en_us" },
         .{ .name = "client-overrides/config/settings.txt", .data = "client" },
         .{ .name = "server-overrides/server.properties", .data = "ignored" },
     });

@@ -37,6 +37,7 @@ const CliOptions = struct {
     auth_sub: ?AuthSubcommand = null,
     instance_sub: ?InstanceSubcommand = null,
     instance_name: ?[]const u8 = null,
+    saw_name_flag: bool = false,
     mrpack_sub: ?MrpackSubcommand = null,
     mrpack_path: ?[]const u8 = null,
     mod_sub: ?ModSubcommand = null,
@@ -158,6 +159,7 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
             i += 1;
             if (i >= args.len) return error.MissingFlagValue;
             opts.instance_name = args[i];
+            opts.saw_name_flag = true;
         } else if (std.mem.eql(u8, arg, "--no-optional")) {
             opts.no_optional = true;
         } else if (std.mem.eql(u8, arg, "--overwrite")) {
@@ -337,7 +339,7 @@ fn parseArgs(a: std.mem.Allocator, args: []const []const u8) CliParseError!CliOp
     if (opts.cmd == .mrpack) {
         if (opts.offline or opts.saw_version) return error.UnexpectedArgument;
         if (opts.mrpack_sub == null or opts.mrpack_path == null) return error.UnexpectedArgument;
-    } else if (opts.no_optional or opts.overwrite or (opts.instance_name != null and opts.cmd != .instance)) {
+    } else if (opts.no_optional or opts.overwrite or opts.saw_name_flag) {
         return error.UnexpectedArgument;
     }
     if (opts.cmd == .mod) {
@@ -1070,6 +1072,7 @@ test "CLI accepts a pinned modloader and explicit named instance settings" {
     try std.testing.expect(mr.no_optional and mr.overwrite);
     try std.testing.expectEqual(@as(u32, 6144), mr.ram_mb);
     try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "launch", "--no-optional" }));
+    try std.testing.expectError(error.UnexpectedArgument, parseArgs(a, &.{ "zigniter", "instance", "create", "--name", "Foo", "Bar", "1.21.1" }));
 
     const ms = try parseArgs(a, &.{ "zigniter", "mod", "search", "sodium", "--game", "1.21.1", "--modloader", "fabric", "--limit", "5" });
     try std.testing.expectEqual(Command.mod, ms.cmd);

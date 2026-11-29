@@ -1,6 +1,9 @@
 const std = @import("std");
+const build_options = @import("build_options");
 
-const user_agent = std.http.Client.Request.Headers.Value{ .override = "Zigniter/0.5.0" };
+const user_agent = std.http.Client.Request.Headers.Value{
+    .override = std.fmt.comptimePrint("Zigniter/{s}", .{build_options.version}),
+};
 
 pub const MAX_MEMORY_FETCH_BYTES: usize = 64 * 1024 * 1024;
 
@@ -760,7 +763,7 @@ pub fn probeRedirectAndHeader(
     return probeRedirectAndHeaderWithCancel(allocator, io, start_url, header_name, null);
 }
 
-pub fn probeRedirectAndHeaderWithCancel(
+fn probeRedirectAndHeaderOnce(
     allocator: std.mem.Allocator,
     io: std.Io,
     start_url: []const u8,
@@ -830,6 +833,35 @@ pub fn probeRedirectAndHeaderWithCancel(
     }
 
     return HttpError.TooManyRedirects;
+}
+
+pub fn probeRedirectAndHeaderWithCancel(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    start_url: []const u8,
+    header_name: []const u8,
+    cancel_flag: ?*const std.atomic.Value(bool),
+) !HeadProbeResult {
+    const retry_delays_ms = [_]i64{ 0, 200, 400 };
+    for (retry_delays_ms, 0..) |delay_ms, attempt| {
+        if (cancel_flag) |flag| {
+            if (flag.load(.acquire)) return error.Canceled;
+        }
+        if (delay_ms != 0) {
+            try std.Io.sleep(io, .fromMilliseconds(delay_ms), .awake);
+            if (cancel_flag) |flag| {
+                if (flag.load(.acquire)) return error.Canceled;
+            }
+        }
+        return probeRedirectAndHeaderOnce(allocator, io, start_url, header_name, cancel_flag) catch |err| {
+            if (cancel_flag) |flag| {
+                if (flag.load(.acquire)) return error.Canceled;
+            }
+            if (attempt + 1 == retry_delays_ms.len or !isRetryableFetchError(err)) return err;
+            continue;
+        };
+    }
+    unreachable;
 }
 
 fn writeFileAtomicInternal(

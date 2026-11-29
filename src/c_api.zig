@@ -618,8 +618,14 @@ const CJsonLaunchOptions = struct {
     offline: bool = false,
 };
 
+const version_z: [zigniter.version.len:0]u8 = blk: {
+    var buf: [zigniter.version.len:0]u8 = @splat(0);
+    @memcpy(buf[0..zigniter.version.len], zigniter.version);
+    break :blk buf;
+};
+
 export fn zigniter_version() callconv(.c) [*:0]const u8 {
-    return "0.5.0";
+    return &version_z;
 }
 
 export fn zigniter_launch_json(wrapper_opt: ?*EngineWrapper, options_c: ?[*:0]const u8) callconv(.c) i32 {
@@ -1259,7 +1265,7 @@ test "C-ABI accounts, delete instance, launch_json validation and helpers" {
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", a);
     defer a.free(root);
 
-    try std.testing.expectEqualStrings("0.5.0", std.mem.span(zigniter_version()));
+    try std.testing.expectEqualStrings(zigniter.version, std.mem.span(zigniter_version()));
 
     const uuid_ptr = zigniter_offline_uuid("Steve") orelse return error.TestUnexpectedResult;
     defer zigniter_free_string(uuid_ptr);

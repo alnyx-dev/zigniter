@@ -114,7 +114,7 @@ fn lookupVar(key: []const u8, vars: PlaceholderVars) ?[]const u8 {
     if (std.mem.eql(u8, key, "version_type")) return vars.version_type;
     if (std.mem.eql(u8, key, "natives_directory")) return vars.natives_directory;
     if (std.mem.eql(u8, key, "launcher_name")) return "Zigniter";
-    if (std.mem.eql(u8, key, "launcher_version")) return "0.5.0";
+    if (std.mem.eql(u8, key, "launcher_version")) return @import("build_options").version;
     if (std.mem.eql(u8, key, "classpath")) return vars.classpath;
     if (std.mem.eql(u8, key, "library_directory")) return vars.library_directory;
     if (std.mem.eql(u8, key, "classpath_separator")) return classpath_separator;

@@ -1,5 +1,7 @@
 const std = @import("std");
 
+pub const version = @import("build_options").version;
+
 pub const events = @import("core/events.zig");
 pub const http = @import("core/http.zig");
 pub const mojang = @import("core/mojang.zig");

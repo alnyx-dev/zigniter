@@ -1,6 +1,10 @@
 const std = @import("std");
+const zon = @import("build.zig.zon");
 
 pub fn build(b: *std.Build) void {
+    const semver = std.SemanticVersion.parse(zon.version) catch @panic("Invalid version in build.zig.zon");
+    const build_opts = b.addOptions();
+    build_opts.addOption([]const u8, "version", zon.version);
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
@@ -21,6 +25,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    core_mod.addOptions("build_options", build_opts);
 
     const capi_mod = b.createModule(.{
         .root_source_file = b.path("src/c_api.zig"),
@@ -37,7 +42,7 @@ pub fn build(b: *std.Build) void {
         .linkage = linkage,
         .root_module = capi_mod,
         .version = if (target.result.os.tag != .windows and versioned_lib)
-            .{ .major = 0, .minor = 5, .patch = 0 }
+            .{ .major = semver.major, .minor = semver.minor, .patch = semver.patch }
         else
             null,
     });

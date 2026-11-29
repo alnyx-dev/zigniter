@@ -522,7 +522,13 @@ fn resolveProjectRecursive(
     }
 
     if (ctx.by_project.get(project_or_slug)) |idx| {
-        return ctx.resolved.items[idx].version.project_id;
+        const already = ctx.resolved.items[idx].version;
+        if (pinned_version_id) |vid| {
+            if (!std.mem.eql(u8, already.id, vid) and !std.mem.eql(u8, already.version_number, vid)) {
+                return Error.IncompatibleModDependency;
+            }
+        }
+        return already.project_id;
     }
 
     const ver: Version = if (pinned_version_id) |vid| blk: {
@@ -539,7 +545,13 @@ fn resolveProjectRecursive(
     if (ctx.incompatible.contains(ver.project_id)) {
         return Error.IncompatibleModDependency;
     }
-    if (ctx.by_project.contains(ver.project_id)) {
+    if (ctx.by_project.get(ver.project_id)) |idx| {
+        const already = ctx.resolved.items[idx].version;
+        if (pinned_version_id) |vid| {
+            if (!std.mem.eql(u8, already.id, vid) and !std.mem.eql(u8, already.version_number, vid)) {
+                return Error.IncompatibleModDependency;
+            }
+        }
         return ver.project_id;
     }
     if (ctx.in_stack.contains(ver.project_id)) {
