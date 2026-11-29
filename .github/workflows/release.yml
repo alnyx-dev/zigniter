@@ -88,7 +88,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          ARCHIVE="zigniter-${GITHUB_REF_NAME}-${{ matrix.name }}"
+          REF_NAME="${GITHUB_REF_NAME//\//-}"
+          ARCHIVE="zigniter-${REF_NAME}-${{ matrix.name }}"
           mv pkg "$ARCHIVE"
           if [ "${{ matrix.ext }}" = "zip" ]; then
             (cd "$ARCHIVE" && zip -r "../dist/${ARCHIVE}.zip" .)
