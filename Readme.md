@@ -8,7 +8,13 @@ Zigniter is a headless engine for Minecraft: Java Edition launchers. It download
 - Sign in with Microsoft device code authentication or a Yggdrasil provider such as Ely.by.
 - Receive progress, actionable crash diagnostics, game output, and process exit codes through the event callback or the JSON-RPC 2.0 server (`zigniter rpc`).
 
-## Build
+## Download Zigniter 0.6.0
+
+[Get the release archives](https://github.com/alnyx-dev/zigniter/releases/tag/v0.6.0) for Windows, Linux, or macOS on x64 or ARM64. Each archive includes the CLI, C header, and shared and static libraries. Verify your archive against `SHA256SUMS.txt` on the release page. Extract it and run the executable from `bin/` to use the CLI without installing Zig.
+
+[Read the documentation](https://alnyx-dev.github.io/zigniter/) for setup, examples, and the API reference.
+
+## Build from source
 
 Use Zig 0.17.1. Zigniter can provision the Java runtime required by the game during preparation.
 
@@ -114,7 +120,7 @@ Use the version ID printed by the installer if it selects a different loader rel
 
 ## CurseForge catalog and modpacks
 
-Set `CURSEFORGE_API_KEY` in the launcher environment or pass `api_key` in the SDK options. The key is used for CurseForge API metadata requests.
+Set `CURSEFORGE_API_KEY` in the launcher environment or pass `api_key` in the SDK options. The key is used for CurseForge API metadata requests. [Apply for a CurseForge API key](https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key).
 
 ```powershell
 .\zig-out\bin\zigniter.exe curseforge search "Create" --type mod --game 1.20.1 --modloader forge
@@ -124,11 +130,25 @@ Set `CURSEFORGE_API_KEY` in the launcher environment or pass `api_key` in the SD
 
 The importer reads `manifest.json`, installs the specified Minecraft version and loader, verifies CurseForge files by SHA-1 and size, and applies the archive's overrides. Referenced mods, resource packs, and shaders go into `mods/`, `resourcepacks/`, and `shaderpacks/`.
 
-When a file needs manual download, the CLI prints its destination and a CurseForge link, along with the filename when available, then exits with code 2. Save the files at those paths and rerun the same command. When CurseForge omits file or project metadata, the importer instead gives the project and file IDs, a project link, and a staging directory. Place exactly one downloaded file in the appropriate content subdirectory under that directory. The importer verifies a local file against the CurseForge SHA-1 and size when available. Files whose metadata is unavailable are treated as user-supplied and recorded by their local SHA-512. If the archive is being imported into an existing instance with `--overwrite`, overrides can replace files at the same paths.
+If the CLI exits with code 2, open the CurseForge link for each reported file and follow the destination printed by the importer.
+
+1. For a file destination, save the download at the exact path shown. The importer checks its SHA-1 and size against CurseForge metadata.
+2. For a staging directory, place exactly one file in the appropriate `mods/`, `resourcepacks/`, or `shaderpacks/` subdirectory. The project and file IDs identify the download if CurseForge withholds metadata. Files without an upstream checksum are recorded with their locally computed SHA-512.
+3. Rerun the same import command. Importing over an existing instance requires `--overwrite`, and archive overrides can replace files at matching paths.
 
 Successful imports from either provider record a `pack` baseline in `zigniter.instance.json`. It contains the pack source and version, plus each imported file's path, origin, size, and SHA-512 hash. Existing instance profiles continue to load without a baseline.
 
-The Zig Engine exposes `searchCurseForge` and `importCurseForge`. JSON-RPC methods are `curseforge.search` and `curseforge.import`. C callers use `zigniter_curseforge_search_json` and `zigniter_curseforge_import_json`. Import results report `status` as `imported` or `manual_download_required`, with `manual_files` containing the files to place before retrying.
+The catalog supports `mod`, `modpack`, `resourcepack`, and `shader` searches. Combine the `--modloader` filter with `--game`. The CLI accepts up to 50 results with `--limit`.
+
+| Interface | Search | Import |
+| --- | --- | --- |
+| Zig and TypeScript | `searchCurseForge` | `importCurseForge` |
+| Python | `curseforge_search` | `curseforge_import` |
+| C# | `CurseForgeSearchJson` | `CurseForgeImportJson` |
+| JSON-RPC | `curseforge.search` | `curseforge.import` |
+| C ABI | `zigniter_curseforge_search_json` | `zigniter_curseforge_import_json` |
+
+Import results report `status` as `imported` or `manual_download_required`. In the latter case, `manual_files` provides the project ID, file ID, website link, destination, and whether the destination is a file or a staging folder.
 
 See the [CurseForge API reference](https://docs.curseforge.com/rest-api/) for API access and filters.
 
@@ -223,6 +243,7 @@ int main(void) {
 | [`src/core/runner.zig`](src/core/runner.zig) | JVM arguments, classpath, and process output |
 | [`src/core/instance.zig`](src/core/instance.zig) and [`modloaders/`](src/core/modloaders/) | Named profiles and loader installers |
 | [`src/core/mrpack.zig`](src/core/mrpack.zig) and [`modrinth.zig`](src/core/modrinth.zig) | `.mrpack` modpack importer, Modrinth catalog, and dependency resolver |
+| [`src/core/curseforge.zig`](src/core/curseforge.zig) and [`pack.zig`](src/core/pack.zig) | CurseForge search and ZIP import, shared override extraction, and pack file tracking |
 | [`src/core/diagnostics.zig`](src/core/diagnostics.zig) | Log ring buffer and actionable crash diagnostics |
 | [`src/core/rpc.zig`](src/core/rpc.zig) | NDJSON JSON-RPC 2.0 server |
 
@@ -246,4 +267,4 @@ zig build -Dtarget=aarch64-macos -Doptimize=ReleaseFast
 | 0.3 | Microsoft and Yggdrasil authentication |
 | 0.4.0 | Fabric, Quilt, Forge, NeoForge, and named instances |
 | 0.5.0 | `.mrpack` imports, Modrinth catalog & dependencies, crash diagnostics, JSON-RPC, and Python/TypeScript/C# bindings |
-| 0.6.0 | CurseForge catalog and ZIP import, manual download workflow, and per-file baselines for CurseForge and Modrinth packs |
+| 0.6.0 | CurseForge catalog and ZIP import, manual download workflow, per-file baselines for CurseForge and Modrinth packs, and interactive JSON-RPC fixes |

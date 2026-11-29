@@ -215,7 +215,7 @@
     .nav-link[href="#cli"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17l6-5-6-5'/%3E%3Cpath d='M12 19h8'/%3E%3C/svg%3E"); }
     .nav-link[href="#loaders"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z'/%3E%3Cpath d='M3 8l9 5 9-5'/%3E%3Cpath d='M12 13v8'/%3E%3C/svg%3E"); }
     .nav-link[href="#instances"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
-    .nav-link[href="#mrpack"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v4H3z'/%3E%3Cpath d='M5 8v12h14V8'/%3E%3Cpath d='M10 12h4'/%3E%3C/svg%3E"); }
+    .nav-link[href="#mrpack"], .nav-link[href="#curseforge"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v4H3z'/%3E%3Cpath d='M5 8v12h14V8'/%3E%3Cpath d='M10 12h4'/%3E%3C/svg%3E"); }
     .nav-link[href="#modrinth"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E"); }
     .nav-link[href="#auth"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5z'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
     .nav-link[href="#java"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'/%3E%3Cpath d='M17 10h2a2 2 0 0 1 0 4h-2'/%3E%3Cpath d='M7 2v3M11 2v3'/%3E%3C/svg%3E"); }
@@ -382,6 +382,7 @@
       <a class="nav-link" href="#instances" data-i18n="nav.instances">Named Instances</a>
       <a class="nav-link" href="#mrpack" data-i18n="nav.mrpack">.mrpack Modpacks</a>
       <a class="nav-link" href="#modrinth" data-i18n="nav.modrinth">Modrinth Catalog &amp; Deps</a>
+      <a class="nav-link" href="#curseforge" data-i18n="nav.curseforge">CurseForge Catalog &amp; Modpacks</a>
       <a class="nav-link" href="#auth" data-i18n="nav.auth">Authentication</a>
       <a class="nav-link" href="#java" data-i18n="nav.java">Java Runtimes</a>
       <a class="nav-link" href="#diagnostics" data-i18n="nav.diagnostics">Crash Diagnostics</a>
@@ -401,9 +402,10 @@
       <h1 data-i18n="hero.title">Headless Minecraft: Java Edition Launcher Engine</h1>
       <p data-i18n="hero.subtitle">
         Download and verify game files, provision Java runtimes, install Fabric/Quilt/Forge/NeoForge,
-        import .mrpack modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.
+        import Modrinth and CurseForge modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.
       </p>
       <div class="hero-actions">
+        <a class="btn-secondary" href="https://github.com/alnyx-dev/zigniter/releases/tag/v0.6.0" data-i18n="hero.ctaDownload">Download v0.6.0</a>
         <a class="btn-primary" href="#quickstart" data-i18n="hero.ctaStart">Get Started</a>
         <a class="btn-secondary" href="#c-abi" data-i18n="hero.ctaApi">C ABI &amp; Bindings</a>
         <a class="btn-secondary" href="#rpc">JSON-RPC 2.0</a>
@@ -437,13 +439,14 @@
       </div>
       <div class="card">
         <div class="card-title"><span data-i18n="cards.embedTitle">Embed Anywhere</span></div>
-        <p data-i18n="cards.embedDesc">Native Zig module, 35-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.</p>
+        <p data-i18n="cards.embedDesc">Native Zig module, 37-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.</p>
       </div>
     </div>
 
     <!-- QUICKSTART -->
     <section id="quickstart">
       <h2 data-i18n="sec.quickstart">Quickstart &amp; Build</h2>
+      <p data-i18n="txt.releaseArchives">Release archives are available for Windows, Linux, and macOS on x64 and ARM64. Verify the archive against SHA256SUMS.txt on the release page, then extract it and run the CLI in bin/.</p>
       <p data-i18n="txt.quickstartIntro">
         Build Zigniter with Zig 0.17.1. The default build outputs both the CLI executable and the shared C library in <code>zig-out/</code>.
       </p>
@@ -624,6 +627,8 @@ src/
     ├── instance.zig                 # Named instance profiles &amp; overrides
     ├── mrpack.zig                   # Modrinth .mrpack importer
     ├── modrinth.zig                 # Modrinth v2 catalog &amp; dependency resolver
+    ├── curseforge.zig               # CurseForge search and ZIP import
+    ├── pack.zig                     # Shared override extraction and file tracking
     ├── diagnostics.zig              # 128-line LogRing &amp; crash classifier
     ├── rpc.zig                      # NDJSON JSON-RPC 2.0 server
     └── modloaders/{fabric,forge}.zig</code></pre>
@@ -644,6 +649,8 @@ src/
             <tr><td><code>install &lt;loader&gt; &lt;mc&gt;</code></td><td>Install mod loader &amp; print resulting version ID</td><td><code>--loader &lt;ver&gt;</code></td></tr>
             <tr><td><code>instance create &lt;name&gt; [ver]</code></td><td>Create a named instance (optionally with <code>--modloader</code>)</td><td><code>--modloader</code>, <code>--loader</code>, <code>--ram</code>, <code>--java</code>, <code>--account</code>, <code>--width</code>/<code>--height</code></td></tr>
             <tr><td><code>instance list|info|delete|launch</code></td><td>Manage or launch saved instances with overrides</td><td><code>--offline</code>, <code>--ram</code>, <code>--java</code>, <code>--jvm-arg</code>, <code>--game-arg</code>, <code>--account</code></td></tr>
+            <tr><td><code>curseforge search [query]</code></td><td>Search the CurseForge catalog</td><td><code>--type</code>, <code>--game</code>, <code>--modloader</code>, <code>--limit &lt;1..50&gt;</code></td></tr>
+            <tr><td><code>curseforge import &lt;file.zip&gt;</code></td><td>Import a CurseForge modpack</td><td><code>--name</code>, <code>--no-optional</code>, <code>--ram</code>, <code>--account</code>, <code>--overwrite</code></td></tr>
             <tr><td><code>mrpack import &lt;file.mrpack&gt;</code></td><td>Import Modrinth modpack into an instance</td><td><code>--name</code>, <code>--no-optional</code>, <code>--ram</code>, <code>--account</code>, <code>--overwrite</code></td></tr>
             <tr><td><code>mod search [query]</code></td><td>Search Modrinth catalog</td><td><code>--game</code>, <code>--modloader</code>, <code>--type</code>, <code>--limit &lt;1..100&gt;</code></td></tr>
             <tr><td><code>mod versions &lt;project&gt;</code></td><td>List compatible project versions on Modrinth</td><td><code>--game</code>, <code>--modloader</code></td></tr>
@@ -720,6 +727,24 @@ src/
         <li><strong>Transitive Dependency Graph:</strong> Recursively resolves <code>required</code> (and optionally <code>optional</code>) dependencies, detects cycles (<code>CyclicModDependency</code>), and rejects conflicts (<code>IncompatibleModDependency</code>).</li>
         <li><strong>Manifest Tracking:</strong> Records installed items, hashes, and dependencies in <code>&lt;instance&gt;/zigniter.mods.json</code>, automatically cleaning up old JAR filenames on upgrade and deleting files cleanly on <code>mod remove</code>.</li>
       </ul>
+    </section>
+
+    <section id="curseforge">
+      <h2 data-i18n="nav.curseforge">CurseForge Catalog &amp; Modpacks</h2>
+      <p data-i18n="txt.curseforgeKey">Set CURSEFORGE_API_KEY in the CLI environment or pass api_key through an SDK. Search supports mods, modpacks, resource packs, and shaders. Combine the loader filter with a Minecraft version.</p>
+      <p><a href="https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key" data-i18n="txt.curseforgeKeyLink">Get a CurseForge API key</a></p>
+      <div class="code-box"><button class="copy-btn" type="button">Copy</button><pre><code>zigniter curseforge search "Create" --type mod --game 1.20.1 --modloader forge
+zigniter curseforge search "Better Minecraft" --type modpack
+zigniter curseforge import pack.zip --name MyPack --no-optional</code></pre></div>
+      <p data-i18n="txt.curseforgeImport">ZIP import reads manifest.json, prepares Minecraft and its loader, verifies downloads with SHA-1 and file size, and applies the archive overrides.</p>
+      <h3 data-i18n="txt.curseforgeManualTitle">Manual downloads</h3>
+      <ol>
+        <li data-i18n="txt.curseforgeManualFile">If the CLI returns exit code 2, open the link printed for each missing file. For a file destination, download the file to the exact path shown.</li>
+        <li data-i18n="txt.curseforgeManualFolder">If CurseForge withholds metadata, match the reported project and file IDs. Place one file in the correct mods/, resourcepacks/, or shaderpacks/ subfolder of the staging directory.</li>
+        <li data-i18n="txt.curseforgeRetry">Run the same import again. The importer checks SHA-1 and size when CurseForge exposes them. When no upstream checksum is available, it records the supplied file's local SHA-512.</li>
+      </ol>
+      <p data-i18n="txt.packBaseline">Both CurseForge and Modrinth imports save a pack record in zigniter.instance.json with the source, version, and the path, origin, size, and SHA-512 of each imported file, including overrides.</p>
+      <p data-i18n="txt.curseforgeRpc">The RPC methods are curseforge.search and curseforge.import. An import returns status imported or manual_download_required. The manual_files array includes project_id, file_id, website_url, destination, and destination_kind (file or folder).</p>
     </section>
 
     <!-- AUTH -->
@@ -1001,6 +1026,7 @@ zigniter_free_string(uuid);</code></pre></div>
             <tr><td><code>-30</code></td><td><code>ZIGNITER_ERR_SHA512_MISMATCH</code></td><td>SHA-512 verification failed</td></tr>
             <tr><td><code>-31</code></td><td><code>ZIGNITER_ERR_MRPACK_FAILED</code></td><td>Invalid or unsupported <code>.mrpack</code> archive</td></tr>
             <tr><td><code>-32</code></td><td><code>ZIGNITER_ERR_MODRINTH_FAILED</code></td><td>Modrinth API error, dependency cycle, or incompatibility</td></tr>
+            <tr><td><code>-33</code></td><td><code>ZIGNITER_ERR_CURSEFORGE_FAILED</code></td><td>CurseForge search or import failed</td></tr>
           </tbody>
         </table>
       </div>
@@ -1024,6 +1050,8 @@ zigniter_free_string(uuid);</code></pre></div>
 <script>
 const I18N = {
   en: {
+    "nav.curseforge": "CurseForge Catalog & Modpacks",
+    "hero.ctaDownload": "Download v0.6.0",
     "ui.searchPlaceholder": "Search docs, CLI, C ABI, RPC...",
     "ui.onThisPage": "On This Page",
     "nav.gettingStarted": "Getting Started",
@@ -1045,7 +1073,7 @@ const I18N = {
     "nav.cabi": "C ABI Reference",
     "nav.events": "Events & Error Codes",
     "hero.title": "Headless Minecraft: Java Edition Launcher Engine",
-    "hero.subtitle": "Download and verify game files, provision Java runtimes, install Fabric/Quilt/Forge/NeoForge, import .mrpack modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.",
+    "hero.subtitle": "Download and verify game files, provision Java runtimes, install Fabric/Quilt/Forge/NeoForge, import Modrinth and CurseForge modpacks, resolve Modrinth dependencies, diagnose crashes, and embed via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript, or C#.",
     "hero.ctaStart": "Get Started",
     "hero.ctaApi": "C ABI & Bindings",
     "cards.coreTitle": "Fast & Verified",
@@ -1055,7 +1083,7 @@ const I18N = {
     "cards.authTitle": "Microsoft & Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS + auto-refresh, plus custom Yggdrasil servers via authlib-injector.",
     "cards.embedTitle": "Embed Anywhere",
-    "cards.embedDesc": "Native Zig module, 35-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.",
+    "cards.embedDesc": "Native Zig module, 37-symbol C ABI, NDJSON JSON-RPC 2.0 server, and Python / TypeScript / C# bindings.",
     "sec.quickstart": "Quickstart & Build",
     "txt.quickstartIntro": "Build Zigniter with Zig 0.17.1. The default build outputs both the CLI executable and the shared C library in zig-out/.",
     "txt.helloWorld": "Prepare, Launch & Import Across All Supported Languages",
@@ -1083,6 +1111,18 @@ const I18N = {
     "sec.events": "Events & Error Codes"
   },
   ru: {
+    "nav.curseforge": "Каталог и сборки CurseForge",
+    "hero.ctaDownload": "Скачать v0.6.0",
+    "txt.releaseArchives": "Архивы доступны для Windows, Linux и macOS на x64 и ARM64. Сверьте контрольную сумму с SHA256SUMS.txt на странице релиза, распакуйте архив и запустите CLI из папки bin/.",
+    "txt.curseforgeKey": "Установите CURSEFORGE_API_KEY в окружении CLI или передайте api_key через SDK. Поиск поддерживает моды, сборки, ресурспаки и шейдеры. Для фильтра по загрузчику укажите и версию Minecraft.",
+    "txt.curseforgeKeyLink": "Получить ключ CurseForge API",
+    "txt.curseforgeImport": "Импорт ZIP читает manifest.json, подготавливает Minecraft и загрузчик, сверяет SHA-1 и размер скачанных файлов и применяет overrides из архива.",
+    "txt.curseforgeManualTitle": "Ручное скачивание",
+    "txt.curseforgeManualFile": "Если CLI завершился с кодом 2, откройте ссылку для каждого отсутствующего файла. Если указан путь к файлу, сохраните загрузку по этому пути.",
+    "txt.curseforgeManualFolder": "Если CurseForge скрывает метаданные, найдите нужную загрузку по идентификаторам проекта и файла. Положите один файл в подходящую подпапку mods/, resourcepacks/ или shaderpacks/ внутри указанной папки.",
+    "txt.curseforgeRetry": "Запустите ту же команду импорта ещё раз. Импортер сверяет SHA-1 и размер, если CurseForge предоставляет эти данные. Если исходная контрольная сумма недоступна, ядро записывает локальный SHA-512 файла.",
+    "txt.packBaseline": "Импорт CurseForge и Modrinth сохраняет в zigniter.instance.json запись pack с источником и версией сборки, путями, происхождением, размером и SHA-512 импортированных файлов, включая overrides.",
+    "txt.curseforgeRpc": "Методы RPC — curseforge.search и curseforge.import. Импорт возвращает статус imported или manual_download_required. Массив manual_files содержит project_id, file_id, website_url, destination и destination_kind (file или folder).",
     "ui.searchPlaceholder": "Поиск по документации, CLI, C ABI, RPC...",
     "ui.onThisPage": "На этой странице",
     "nav.gettingStarted": "Начало работы",
@@ -1104,7 +1144,7 @@ const I18N = {
     "nav.cabi": "Справочник C ABI",
     "nav.events": "События и коды ошибок",
     "hero.title": "Headless-движок лаунчера Minecraft: Java Edition",
-    "hero.subtitle": "Скачивание и проверка файлов игры, загрузка Java, установка Fabric/Quilt/Forge/NeoForge, импорт .mrpack, каталог Modrinth с резолвером зависимостей, диагностика крашей и встраивание через Zig, C ABI, JSON-RPC 2.0, Python, TypeScript и C#.",
+    "hero.subtitle": "Скачивание и проверка файлов игры, загрузка Java, установка Fabric/Quilt/Forge/NeoForge, импорт сборок Modrinth и CurseForge, каталог Modrinth с резолвером зависимостей, диагностика крашей и встраивание через Zig, C ABI, JSON-RPC 2.0, Python, TypeScript и C#.",
     "hero.ctaStart": "Быстрый старт",
     "hero.ctaApi": "C ABI и биндинги",
     "cards.coreTitle": "Быстро и надёжно",
@@ -1114,7 +1154,7 @@ const I18N = {
     "cards.authTitle": "Microsoft и Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS + автообновление токенов, а также кастомные Yggdrasil-серверы через authlib-injector.",
     "cards.embedTitle": "Встраивание везде",
-    "cards.embedDesc": "Zig-модуль, C ABI (35 функций), NDJSON JSON-RPC 2.0 сервер и готовые биндинги для Python, TypeScript и C#.",
+    "cards.embedDesc": "Zig-модуль, C ABI (37 функций), NDJSON JSON-RPC 2.0 сервер и готовые биндинги для Python, TypeScript и C#.",
     "sec.quickstart": "Быстрый старт и сборка",
     "txt.quickstartIntro": "Собирается через Zig 0.17.1. Обычная сборка кладёт и CLI-бинарник, и общую C-библиотеку в zig-out/.",
     "txt.helloWorld": "Подготовка, запуск и импорт на всех поддерживаемых языках",
@@ -1142,6 +1182,8 @@ const I18N = {
     "sec.events": "События и коды ошибок"
   },
   zh: {
+    "nav.curseforge": "CurseForge 目录与整合包",
+    "hero.ctaDownload": "下载 v0.6.0",
     "ui.searchPlaceholder": "搜索文档、CLI、C ABI、RPC...",
     "ui.onThisPage": "本页目录",
     "nav.gettingStarted": "快速入门",
@@ -1163,7 +1205,7 @@ const I18N = {
     "nav.cabi": "C ABI 参考",
     "nav.events": "事件与错误码",
     "hero.title": "无头 Minecraft: Java Edition 启动器核心引擎",
-    "hero.subtitle": "下载与校验游戏文件、管理 Java 运行时、安装 Fabric/Quilt/Forge/NeoForge、导入 .mrpack 整合包、解析 Modrinth 依赖、诊断崩溃，并支持 Zig、C ABI、JSON-RPC 2.0、Python、TypeScript 和 C#。",
+    "hero.subtitle": "下载与校验游戏文件、管理 Java 运行时、安装 Fabric/Quilt/Forge/NeoForge、导入 Modrinth 和 CurseForge 整合包、解析 Modrinth 依赖、诊断崩溃，并支持 Zig、C ABI、JSON-RPC 2.0、Python、TypeScript 和 C#。",
     "hero.ctaStart": "开始使用",
     "hero.ctaApi": "C ABI 与绑定",
     "cards.coreTitle": "高速且安全校验",
@@ -1173,7 +1215,7 @@ const I18N = {
     "cards.authTitle": "微软与 Yggdrasil",
     "cards.authDesc": "支持设备码 OAuth2 + Xbox/XSTS 自动刷新，以及通过 authlib-injector 接入第三方 Yggdrasil。",
     "cards.embedTitle": "全语言嵌入",
-    "cards.embedDesc": "原生 Zig 模块、35 个 C ABI 函数、NDJSON JSON-RPC 2.0 服务以及 Python / TypeScript / C# 绑定。",
+    "cards.embedDesc": "原生 Zig 模块、37 个 C ABI 函数、NDJSON JSON-RPC 2.0 服务以及 Python / TypeScript / C# 绑定。",
     "sec.quickstart": "快速开始与构建",
     "txt.quickstartIntro": "使用 Zig 0.17.1 构建。默认构建会在 zig-out/ 生成 CLI 可执行文件与 C 动态库。",
     "txt.helloWorld": "各支持语言的准备、启动与导入示例",
@@ -1201,6 +1243,8 @@ const I18N = {
     "sec.events": "事件与错误码"
   },
   es: {
+    "nav.curseforge": "Catálogo y modpacks de CurseForge",
+    "hero.ctaDownload": "Descargar v0.6.0",
     "ui.searchPlaceholder": "Buscar docs, CLI, C ABI, RPC...",
     "ui.onThisPage": "En esta página",
     "nav.gettingStarted": "Primeros pasos",
@@ -1222,7 +1266,7 @@ const I18N = {
     "nav.cabi": "Referencia C ABI",
     "nav.events": "Eventos y códigos de error",
     "hero.title": "Motor headless de launcher para Minecraft: Java Edition",
-    "hero.subtitle": "Descarga y verifica archivos del juego, gestiona Java, instala Fabric/Quilt/Forge/NeoForge, importa modpacks .mrpack, resuelve dependencias de Modrinth, diagnostica fallos e intégralo vía Zig, C ABI, JSON-RPC 2.0, Python, TypeScript o C#.",
+    "hero.subtitle": "Descarga y verifica archivos del juego, gestiona Java, instala Fabric/Quilt/Forge/NeoForge, importa modpacks de Modrinth y CurseForge, resuelve dependencias de Modrinth, diagnostica fallos e intégralo vía Zig, C ABI, JSON-RPC 2.0, Python, TypeScript o C#.",
     "hero.ctaStart": "Comenzar",
     "hero.ctaApi": "C ABI y Bindings",
     "cards.coreTitle": "Rápido y verificado",
@@ -1232,7 +1276,7 @@ const I18N = {
     "cards.authTitle": "Microsoft y Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS con renovación automática y servidores Yggdrasil vía authlib-injector.",
     "cards.embedTitle": "Integración universal",
-    "cards.embedDesc": "Módulo Zig, C ABI de 35 símbolos, servidor JSON-RPC 2.0 y bindings para Python, TypeScript y C#.",
+    "cards.embedDesc": "Módulo Zig, C ABI de 37 símbolos, servidor JSON-RPC 2.0 y bindings para Python, TypeScript y C#.",
     "sec.quickstart": "Inicio rápido y compilación",
     "txt.quickstartIntro": "Compila Zigniter con Zig 0.17.1. La compilación por defecto genera el CLI y la biblioteca compartida en zig-out/.",
     "txt.helloWorld": "Preparar, lanzar e importar en todos los lenguajes soportados",
@@ -1260,6 +1304,8 @@ const I18N = {
     "sec.events": "Eventos y códigos de error"
   },
   de: {
+    "nav.curseforge": "CurseForge-Katalog und Modpacks",
+    "hero.ctaDownload": "v0.6.0 herunterladen",
     "ui.searchPlaceholder": "Suche in Doku, CLI, C ABI, RPC...",
     "ui.onThisPage": "Auf dieser Seite",
     "nav.gettingStarted": "Erste Schritte",
@@ -1281,7 +1327,7 @@ const I18N = {
     "nav.cabi": "C-ABI-Referenz",
     "nav.events": "Events & Fehlercodes",
     "hero.title": "Headless Minecraft: Java Edition Launcher-Engine",
-    "hero.subtitle": "Spieldateien laden & prüfen, Java verwalten, Fabric/Quilt/Forge/NeoForge installieren, .mrpack importieren, Modrinth-Abhängigkeiten auflösen, Abstürze analysieren und per Zig, C ABI, JSON-RPC 2.0, Python, TypeScript oder C# einbetten.",
+    "hero.subtitle": "Spieldateien laden & prüfen, Java verwalten, Fabric/Quilt/Forge/NeoForge installieren, Modrinth- und CurseForge-Modpacks importieren, Modrinth-Abhängigkeiten auflösen, Abstürze analysieren und per Zig, C ABI, JSON-RPC 2.0, Python, TypeScript oder C# einbetten.",
     "hero.ctaStart": "Loslegen",
     "hero.ctaApi": "C ABI & Bindings",
     "cards.coreTitle": "Schnell & verifiziert",
@@ -1291,7 +1337,7 @@ const I18N = {
     "cards.authTitle": "Microsoft & Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS Auto-Refresh sowie Yggdrasil-Server über authlib-injector.",
     "cards.embedTitle": "Überall einbettbar",
-    "cards.embedDesc": "Zig-Modul, 35-Symbol C ABI, NDJSON JSON-RPC 2.0 Server sowie Python-, TypeScript- und C#-Bindings.",
+    "cards.embedDesc": "Zig-Modul, 37-Symbol C ABI, NDJSON JSON-RPC 2.0 Server sowie Python-, TypeScript- und C#-Bindings.",
     "sec.quickstart": "Schnellstart & Build",
     "txt.quickstartIntro": "Mit Zig 0.17.1 bauen. Der Standard-Build erzeugt CLI und Shared Library unter zig-out/.",
     "txt.helloWorld": "Vorbereiten, starten & importieren in allen unterstützten Sprachen",
@@ -1319,6 +1365,8 @@ const I18N = {
     "sec.events": "Events & Fehlercodes"
   },
   fr: {
+    "nav.curseforge": "Catalogue et packs CurseForge",
+    "hero.ctaDownload": "Télécharger la v0.6.0",
     "ui.searchPlaceholder": "Rechercher docs, CLI, C ABI, RPC...",
     "ui.onThisPage": "Sur cette page",
     "nav.gettingStarted": "Démarrage",
@@ -1340,7 +1388,7 @@ const I18N = {
     "nav.cabi": "Référence C ABI",
     "nav.events": "Événements & Erreurs",
     "hero.title": "Moteur headless de launcher Minecraft: Java Edition",
-    "hero.subtitle": "Téléchargez et vérifiez les fichiers du jeu, gérez Java, installez Fabric/Quilt/Forge/NeoForge, importez des .mrpack, résolvez les dépendances Modrinth, diagnostiquez les crashs et intégrez via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
+    "hero.subtitle": "Téléchargez et vérifiez les fichiers du jeu, gérez Java, installez Fabric/Quilt/Forge/NeoForge, importez des packs Modrinth et CurseForge, résolvez les dépendances Modrinth, diagnostiquez les crashs et intégrez via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
     "hero.ctaStart": "Commencer",
     "hero.ctaApi": "C ABI & Bindings",
     "cards.coreTitle": "Rapide & Vérifié",
@@ -1350,7 +1398,7 @@ const I18N = {
     "cards.authTitle": "Microsoft & Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS auto-refresh, et serveurs Yggdrasil via authlib-injector.",
     "cards.embedTitle": "Intégration universelle",
-    "cards.embedDesc": "Module Zig, C ABI (35 fonctions), serveur JSON-RPC 2.0 NDJSON et bindings Python / TypeScript / C#.",
+    "cards.embedDesc": "Module Zig, C ABI (37 fonctions), serveur JSON-RPC 2.0 NDJSON et bindings Python / TypeScript / C#.",
     "sec.quickstart": "Démarrage rapide & Build",
     "txt.quickstartIntro": "Compilez avec Zig 0.17.1. Le build génère la CLI et la bibliothèque partagée dans zig-out/.",
     "txt.helloWorld": "Préparer, lancer et importer dans tous les langages supportés",
@@ -1378,6 +1426,8 @@ const I18N = {
     "sec.events": "Événements & Codes d'erreur"
   },
   pt: {
+    "nav.curseforge": "Catálogo e modpacks do CurseForge",
+    "hero.ctaDownload": "Baixar v0.6.0",
     "ui.searchPlaceholder": "Buscar docs, CLI, C ABI, RPC...",
     "ui.onThisPage": "Nesta página",
     "nav.gettingStarted": "Primeiros passos",
@@ -1399,7 +1449,7 @@ const I18N = {
     "nav.cabi": "Referência C ABI",
     "nav.events": "Eventos e Erros",
     "hero.title": "Motor headless de launcher para Minecraft: Java Edition",
-    "hero.subtitle": "Baixe e verifique arquivos do jogo, gerencie Java, instale Fabric/Quilt/Forge/NeoForge, importe modpacks .mrpack, resolva dependências do Modrinth, diagnostique crashes e integre via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
+    "hero.subtitle": "Baixe e verifique arquivos do jogo, gerencie Java, instale Fabric/Quilt/Forge/NeoForge, importe modpacks do Modrinth e do CurseForge, resolva dependências do Modrinth, diagnostique crashes e integre via Zig, C ABI, JSON-RPC 2.0, Python, TypeScript ou C#.",
     "hero.ctaStart": "Começar",
     "hero.ctaApi": "C ABI e Bindings",
     "cards.coreTitle": "Rápido e Verificado",
@@ -1409,7 +1459,7 @@ const I18N = {
     "cards.authTitle": "Microsoft e Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS automático e servidores Yggdrasil via authlib-injector.",
     "cards.embedTitle": "Embarque em qualquer lugar",
-    "cards.embedDesc": "Módulo Zig, C ABI com 35 funções, servidor JSON-RPC 2.0 e bindings para Python, TypeScript e C#.",
+    "cards.embedDesc": "Módulo Zig, C ABI com 37 funções, servidor JSON-RPC 2.0 e bindings para Python, TypeScript e C#.",
     "sec.quickstart": "Início rápido e Build",
     "txt.quickstartIntro": "Compile com Zig 0.17.1. O build padrão gera o CLI e a biblioteca compartilhada em zig-out/.",
     "txt.helloWorld": "Preparar, iniciar e importar em todas as linguagens suportadas",
@@ -1437,6 +1487,8 @@ const I18N = {
     "sec.events": "Eventos e Códigos de erro"
   },
   ja: {
+    "nav.curseforge": "CurseForge カタログと Mod パック",
+    "hero.ctaDownload": "v0.6.0 をダウンロード",
     "ui.searchPlaceholder": "ドキュメント、CLI、C ABI、RPC を検索...",
     "ui.onThisPage": "このページの内容",
     "nav.gettingStarted": "はじめに",
@@ -1458,7 +1510,7 @@ const I18N = {
     "nav.cabi": "C ABI リファレンス",
     "nav.events": "イベント & エラーコード",
     "hero.title": "ヘッドレス Minecraft: Java Edition ランチャーエンジン",
-    "hero.subtitle": "ゲームファイルの取得・検証、Java ランタイム管理、Fabric/Quilt/Forge/NeoForge 導入、.mrpack インポート、Modrinth 依存解決、クラッシュ診断を備え、Zig・C ABI・JSON-RPC 2.0・Python・TypeScript・C# から利用できます。",
+    "hero.subtitle": "ゲームファイルの取得・検証、Java ランタイム管理、Fabric/Quilt/Forge/NeoForge 導入、Modrinth と CurseForge の Mod パックのインポート、Modrinth 依存解決、クラッシュ診断を備え、Zig・C ABI・JSON-RPC 2.0・Python・TypeScript・C# から利用できます。",
     "hero.ctaStart": "はじめる",
     "hero.ctaApi": "C ABI & バインディング",
     "cards.coreTitle": "高速・高信頼検証",
@@ -1468,7 +1520,7 @@ const I18N = {
     "cards.authTitle": "Microsoft & Yggdrasil",
     "cards.authDesc": "Device Code OAuth2 + Xbox/XSTS 自動更新、および authlib-injector 経由の Yggdrasil 対応。",
     "cards.embedTitle": "あらゆる言語に組み込み",
-    "cards.embedDesc": "Zig モジュール、35 関数の C ABI、NDJSON JSON-RPC 2.0 サーバー、Python / TypeScript / C# バインディング。",
+    "cards.embedDesc": "Zig モジュール、37 関数の C ABI、NDJSON JSON-RPC 2.0 サーバー、Python / TypeScript / C# バインディング。",
     "sec.quickstart": "クイックスタート & ビルド",
     "txt.quickstartIntro": "Zig 0.17.1 でビルドします。デフォルトビルドで CLI と共有ライブラリが zig-out/ に生成されます。",
     "txt.helloWorld": "対応言語ごとの準備・起動・インポート例",
